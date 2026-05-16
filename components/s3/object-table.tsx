@@ -18,7 +18,6 @@ import {
   MoreHorizontal,
   Search,
   Terminal,
-  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -73,10 +72,12 @@ export function ObjectTable({
   bucket,
   prefix,
   listing,
+  onSelectObject,
 }: {
   bucket: string;
   prefix: string;
   listing: ObjectListing;
+  onSelectObject: (key: string) => void;
 }) {
   const { displayEndpoint } = useEndpoint();
   const [search, setSearch] = useState("");
@@ -212,24 +213,36 @@ export function ObjectTable({
           <tbody>
             {sorted.map((r) => {
               const Icon = ICON_BY_TYPE[r.type];
+              const isFolder = r.kind === "folder";
               return (
                 <tr
                   key={r.kind + ":" + r.key}
-                  className="group/row border-b border-[color:var(--border-soft)] transition-colors last:border-b-0 hover:bg-[color:var(--surface-2)]"
+                  className="group/row cursor-pointer border-b border-[color:var(--border-soft)] transition-colors last:border-b-0 hover:bg-[color:var(--surface-2)]"
                   style={{ height: "var(--row-h)" }}
+                  onClick={() => (isFolder ? null : onSelectObject(r.key))}
                 >
                   <td className="px-[var(--row-pad-x)]">
                     <div className="flex items-center gap-2.5 text-[13px]">
                       <Icon className="fci-otype size-3.5" data-type={r.type} />
-                      {r.kind === "folder" ? (
+                      {isFolder ? (
                         <Link
                           href={hrefForFolder(r.key)}
                           className="font-medium text-[color:var(--text)] hover:text-[color:var(--accent-text)]"
+                          onClick={(e) => e.stopPropagation()}
                         >
                           {r.name}/
                         </Link>
                       ) : (
-                        <span className="font-medium text-[color:var(--text)]">{r.name}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectObject(r.key);
+                          }}
+                          className="text-left font-medium text-[color:var(--text)] hover:text-[color:var(--accent-text)]"
+                        >
+                          {r.name}
+                        </button>
                       )}
                     </div>
                   </td>
@@ -248,7 +261,7 @@ export function ObjectTable({
                       </span>
                     )}
                   </td>
-                  <td className="px-2.5 text-right">
+                  <td className="px-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                     {r.kind === "object" && (
                       <span className="inline-flex translate-x-1 items-center gap-0.5 opacity-0 transition-all group-hover/row:translate-x-0 group-hover/row:opacity-100">
                         <Tooltip>
@@ -257,18 +270,14 @@ export function ObjectTable({
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                aria-label="Generate presigned URL"
-                                onClick={() =>
-                                  toast.info("Presigned URL dialog", {
-                                    description: "Lands in Phase 3c with method + TTL controls.",
-                                  })
-                                }
+                                aria-label="Open details"
+                                onClick={() => onSelectObject(r.key)}
                               >
                                 <Link2 className="size-3.5" />
                               </Button>
                             }
                           />
-                          <TooltipContent side="top">Generate presigned URL</TooltipContent>
+                          <TooltipContent side="top">Open details</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger
@@ -302,22 +311,14 @@ export function ObjectTable({
                             }
                           />
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => onSelectObject(r.key)}>
+                              Open details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => copyKey(r.key)}>
                               Copy key
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => copyUrl(r.key)}>
                               Copy URL
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-[color:var(--err)] focus:text-[color:var(--err)]"
-                              onClick={() =>
-                                toast.info("Delete object", {
-                                  description: "Lands in Phase 3b.3 with the object detail panel.",
-                                })
-                              }
-                            >
-                              <Trash2 className="size-3.5" />
-                              Delete object…
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

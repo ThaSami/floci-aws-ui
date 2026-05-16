@@ -1,12 +1,17 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback } from "react";
 import { AlertCircle, HardDrive, RefreshCw, Terminal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { PathBreadcrumb } from "@/components/s3/path-breadcrumb";
 import { ObjectTable } from "@/components/s3/object-table";
+import { BucketStatsStrip } from "@/components/s3/bucket-stats-strip";
+import { ObjectDetailSheet } from "@/components/s3/object-detail-sheet";
 import { useObjects } from "@/lib/hooks/use-objects";
+import { useBuckets } from "@/lib/hooks/use-buckets";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
 import { toast } from "sonner";
@@ -18,13 +23,30 @@ export function BucketDetail({
   bucket: string;
   prefix: string;
 }) {
+  const router = useRouter();
+  const search = useSearchParams();
   const { displayEndpoint } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useObjects(
     bucket,
     prefix,
   );
+  const { data: bucketsData } = useBuckets();
+  const bucketMeta = bucketsData?.find((b) => b.name === bucket);
 
+  const selectedKey = search.get("select");
   const cli = `aws --endpoint-url ${displayEndpoint} s3 cp ./file.txt s3://${bucket}/${prefix}file.txt`;
+
+  // Update ?select while preserving other query params.
+  const setSelected = useCallback(
+    (key: string | null) => {
+      const params = new URLSearchParams(search.toString());
+      if (key === null) params.delete("select");
+      else params.set("select", key);
+      const qs = params.toString();
+      router.replace(qs ? `/s3?${qs}` : `/s3`, { scroll: false });
+    },
+    [router, search],
+  );
 
   return (
     <>
@@ -33,6 +55,11 @@ export function BucketDetail({
           <h1 className="flex flex-wrap items-center gap-2.5 text-[22px] font-semibold tracking-[-0.015em] text-[color:var(--text)]">
             <HardDrive className="size-5 text-[color:var(--accent)]" />
             <span className="font-mono text-[18px] leading-[1.2]">{bucket}</span>
+            {bucketMeta && (
+              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] px-1.5 py-0.5 text-[10.5px] font-mono text-[color:var(--text-muted)]">
+                {bucketMeta.region}
+              </span>
+            )}
           </h1>
           <p className="mt-1 max-w-[60ch] break-all text-[12.5px] text-[color:var(--text-muted)]">
             <span className="font-mono text-[color:var(--text-1)]">
@@ -67,6 +94,10 @@ export function BucketDetail({
         </div>
       </header>
 
+      <div className="mb-3">
+        <BucketStatsStrip bucket={bucket} createdAt={bucketMeta?.createdAt} />
+      </div>
+
       <div className="mb-4">
         <PathBreadcrumb bucket={bucket} prefix={prefix} />
       </div>
@@ -96,8 +127,19 @@ export function BucketDetail({
           size="inline"
         />
       ) : (
-        <ObjectTable bucket={bucket} prefix={prefix} listing={data} />
+        <ObjectTable
+          bucket={bucket}
+          prefix={prefix}
+          listing={data}
+          onSelectObject={setSelected}
+        />
       )}
+
+      <ObjectDetailSheet
+        bucket={bucket}
+        objectKey={selectedKey}
+        onClose={() => setSelected(null)}
+      />
     </>
   );
 }
