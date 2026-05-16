@@ -57,13 +57,11 @@ export function CreateBucketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px] p-0">
-        <DialogHeader className="px-5 pt-5 pb-1">
-          <DialogTitle className="text-[16px] font-semibold tracking-[-0.01em]">
-            Create bucket
-          </DialogTitle>
-          <DialogDescription className="text-[12.5px] text-[color:var(--text-muted)]">
-            Buckets live in your local Floci. No global namespace collision — anything goes.
+      <DialogContent className="max-w-[460px]">
+        <DialogHeader>
+          <DialogTitle>Create bucket</DialogTitle>
+          <DialogDescription>
+            Buckets live in your local Floci — no global namespace collision, anything goes.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -71,52 +69,53 @@ export function CreateBucketDialog({
             e.preventDefault();
             submit();
           }}
-          className="px-5 pb-2"
+          className="flex flex-col gap-3"
         >
-          <label className="mb-1.5 mt-2.5 block text-[12.5px] font-medium text-[color:var(--text-1)]">
-            Bucket name
-          </label>
-          <Input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="my-new-bucket"
-            className="h-9 font-mono text-[13px]"
-            aria-invalid={!valid && name.length > 0}
-          />
-          <p className="mt-1.5 text-[11.5px] text-[color:var(--text-muted)]">
-            Lowercase letters, numbers, dots, dashes — 3 to 63 characters. Must start and end
-            with a letter or number.
-          </p>
-
-          <label className="mb-1.5 mt-3 block text-[12.5px] font-medium text-[color:var(--text-1)]">
-            Region
-          </label>
-          <select
-            value={chosen}
-            onChange={(e) => setChosen(e.target.value)}
-            className="h-9 w-full rounded-[7px] border border-[color:var(--border)] bg-[color:var(--surface)] px-2.5 text-[13px] text-[color:var(--text)] outline-none focus:border-[color:var(--accent)]"
-          >
-            {REGIONS.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </form>
-        <DialogFooter className="border-t border-[color:var(--border-soft)] px-5 py-3 sm:justify-between">
-          <span className="text-[11.5px] text-[color:var(--text-muted)]">
-            Floci accepts any region; pick the one your code expects.
-          </span>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
-              Cancel
-            </Button>
-            <Button onClick={submit} disabled={!valid || isPending}>
-              <Plus className="size-3.5" />
-              {isPending ? "Creating…" : "Create bucket"}
-            </Button>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12.5px] font-medium text-[color:var(--text-1)]">
+              Bucket name
+            </label>
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="my-new-bucket"
+              className="font-mono"
+              aria-invalid={!valid && name.length > 0}
+            />
+            <p className="text-[11.5px] leading-[1.4] text-[color:var(--text-muted)]">
+              Lowercase letters, numbers, dots, dashes — 3 to 63 characters, must start and end
+              with a letter or number.
+            </p>
           </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12.5px] font-medium text-[color:var(--text-1)]">
+              Region
+            </label>
+            <select
+              value={chosen}
+              onChange={(e) => setChosen(e.target.value)}
+              className="h-9 w-full rounded-[7px] border border-[color:var(--border)] bg-[color:var(--surface)] px-2.5 text-[13px] text-[color:var(--text)] outline-none focus:border-[color:var(--accent)]"
+            >
+              {REGIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11.5px] leading-[1.4] text-[color:var(--text-muted)]">
+              Floci accepts any region; pick the one your code expects.
+            </p>
+          </div>
+        </form>
+        <DialogFooter className="!bg-transparent sm:items-center">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={!valid || isPending}>
+            <Plus className="size-3.5" />
+            {isPending ? "Creating…" : "Create bucket"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

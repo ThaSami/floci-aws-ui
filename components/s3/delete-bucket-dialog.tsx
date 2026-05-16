@@ -31,7 +31,7 @@ export function DeleteBucketDialog({
     if (open) setDraft("");
   }, [open]);
 
-  const matches = bucket && draft === bucket;
+  const matches = bucket !== null && draft === bucket;
 
   const submit = () => {
     if (!bucket || !matches) return;
@@ -61,19 +61,19 @@ export function DeleteBucketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px] p-0">
-        <DialogHeader className="px-5 pt-5 pb-1">
-          <div className="mb-2 flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-lg border border-[color:color-mix(in_oklab,var(--err)_25%,var(--border))] bg-[color:var(--err-soft)] text-[color:var(--err)]">
+      <DialogContent className="max-w-[460px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_oklab,var(--err)_25%,var(--border))] bg-[color:var(--err-soft)] text-[color:var(--err)]">
               <AlertTriangle className="size-4" />
             </span>
-            <DialogTitle className="text-[16px] font-semibold tracking-[-0.01em]">
+            <DialogTitle>
               Delete <span className="font-mono">{bucket}</span>?
             </DialogTitle>
           </div>
-          <DialogDescription className="text-[12.5px] text-[color:var(--text-muted)]">
-            This permanently removes the bucket from your local Floci. The bucket must be empty
-            — S3 doesn&apos;t allow deleting buckets that still contain objects.
+          <DialogDescription>
+            This permanently removes the bucket from your local Floci. S3 requires it to be empty
+            — you can&apos;t delete a bucket that still contains objects.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -81,35 +81,27 @@ export function DeleteBucketDialog({
             e.preventDefault();
             submit();
           }}
-          className="px-5 pb-2"
+          className="flex flex-col gap-1.5"
         >
-          <label className="mb-1.5 mt-3 block text-[12.5px] font-medium text-[color:var(--text-1)]">
-            Type{" "}
-            <span className="font-mono text-[color:var(--text)]">{bucket}</span>{" "}
-            to confirm
+          <label className="text-[12.5px] font-medium text-[color:var(--text-1)]">
+            Type <span className="font-mono text-[color:var(--text)]">{bucket}</span> to confirm
           </label>
           <Input
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={bucket ?? ""}
-            className="h-9 font-mono text-[13px]"
+            className="font-mono"
           />
         </form>
-        <DialogFooter className="border-t border-[color:var(--border-soft)] px-5 py-3">
-          <div className="flex w-full items-center justify-end gap-2">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!matches || isPending}
-              onClick={submit}
-            >
-              <Trash2 className="size-3.5" />
-              {isPending ? "Deleting…" : "Delete bucket"}
-            </Button>
-          </div>
+        <DialogFooter className="!bg-transparent sm:items-center">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button variant="destructive" disabled={!matches || isPending} onClick={submit}>
+            <Trash2 className="size-3.5" />
+            {isPending ? "Deleting…" : "Delete bucket"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
