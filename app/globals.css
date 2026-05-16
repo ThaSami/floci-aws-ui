@@ -427,6 +427,38 @@ code, pre, kbd, samp, .mono {
   .fci-storage[data-class="GLACIER"]       { background: color-mix(in oklab, var(--info) 18%, var(--surface-3)); color: color-mix(in oklab, var(--info) 65%, var(--text)); border-color: color-mix(in oklab, var(--info) 25%, var(--border-soft)); }
   .fci-storage[data-class="DEEP_ARCHIVE"]  { background: color-mix(in oklab, var(--info) 25%, var(--surface-3)); color: color-mix(in oklab, var(--info) 75%, var(--text)); border-color: color-mix(in oklab, var(--info) 30%, var(--border-soft)); }
 
+  /* SQS queue-type pill — Standard neutral, FIFO peach. */
+  .fci-qtype {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border-soft);
+    font: 500 11px/1 var(--font-mono), monospace;
+    background: var(--surface-3);
+    color: var(--text-1);
+  }
+  .fci-qtype[data-t="FIFO"] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent-soft-border);
+  }
+
+  /* Soft mint flash when an SQS depth number changes. Used by keying the
+     span on its value so React re-mounts on each tick and the animation
+     replays. */
+  @keyframes fci-tick-flash {
+    0%   { background: color-mix(in oklab, var(--ok) 28%, transparent); }
+    100% { background: transparent; }
+  }
+  .fci-tick-flash {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 1px 4px;
+    margin: -1px -4px;
+    animation: fci-tick-flash 1.8s cubic-bezier(.2,.7,.2,1);
+  }
+
   /* Native <input type="range"> styled to match the accent. Used by the
      presigned URL dialog's expiry slider. */
   .fci-range {
