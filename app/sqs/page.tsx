@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   MessageSquare,
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { QueueTable } from "@/components/sqs/queue-table";
+import { QueueDetail } from "@/components/sqs/queue-detail";
 import { CreateQueueDialog } from "@/components/sqs/create-queue-dialog";
 import { DeleteQueueDialog } from "@/components/sqs/delete-queue-dialog";
 import { PurgeQueueDialog } from "@/components/sqs/purge-queue-dialog";
@@ -25,6 +27,24 @@ import { mapError } from "@/lib/errors";
 type TypeFilter = "All" | "Standard" | "FIFO";
 
 export default function SQSPage() {
+  return (
+    <div className="fci-page mx-auto w-full max-w-[1280px]">
+      {/* useSearchParams() requires a Suspense boundary under static export
+          so prerender doesn't bail out. */}
+      <Suspense fallback={<TableSkeleton />}>
+        <SqsSurface />
+      </Suspense>
+    </div>
+  );
+}
+
+function SqsSurface() {
+  const search = useSearchParams();
+  const queueName = search.get("queue");
+  return queueName ? <QueueDetail queueName={queueName} /> : <QueueListView />;
+}
+
+function QueueListView() {
   const { displayEndpoint } = useEndpoint();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("All");
@@ -38,7 +58,7 @@ export default function SQSPage() {
   const cli = `aws --endpoint-url ${displayEndpoint} sqs create-queue --queue-name my-queue`;
 
   return (
-    <div className="fci-page mx-auto w-full max-w-[1280px]">
+    <>
       <header className="flex items-start gap-4 pb-5">
         <div className="flex-1">
           <h1 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.015em] text-[color:var(--text)]">
@@ -84,7 +104,7 @@ export default function SQSPage() {
       </div>
 
       {isPending ? (
-        <LoadingSkeleton />
+        <TableSkeleton />
       ) : isError ? (
         <ErrorBlock error={error} onRetry={() => void refetch()} />
       ) : queues.length === 0 ? (
@@ -117,7 +137,7 @@ export default function SQSPage() {
         queue={deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
       />
-    </div>
+    </>
   );
 }
 
@@ -199,7 +219,7 @@ function AutoRefreshToggle({
   );
 }
 
-function LoadingSkeleton() {
+function TableSkeleton() {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="overflow-hidden rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">

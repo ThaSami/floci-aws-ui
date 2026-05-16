@@ -35,6 +35,8 @@ export interface QueueRow {
   /** Max receive count from this queue's RedrivePolicy. */
   maxReceiveCount?: number;
   arn?: string;
+  /** Raw attribute map — every GetQueueAttributes(All) field, untransformed. */
+  raw: Record<string, string>;
 }
 
 const QUEUES_KEY = ["sqs", "queues"] as const;
@@ -120,6 +122,7 @@ export function useQueues(autoRefresh: boolean) {
           dlqName,
           maxReceiveCount,
           arn: attrs.QueueArn,
+          raw: attrs,
         };
       });
 
