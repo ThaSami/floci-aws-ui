@@ -1,13 +1,24 @@
 "use client";
 
-import { HardDrive, Plus, RefreshCw, Terminal } from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, HardDrive, Plus, RefreshCw, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
+import { BucketTable } from "@/components/s3/bucket-table";
+import { CreateBucketDialog } from "@/components/s3/create-bucket-dialog";
+import { DeleteBucketDialog } from "@/components/s3/delete-bucket-dialog";
+import { useBuckets } from "@/lib/hooks/use-buckets";
 import { useEndpoint } from "@/components/endpoint-provider";
-import { toast } from "sonner";
+import { mapError } from "@/lib/errors";
 
 export default function S3Page() {
   const { displayEndpoint } = useEndpoint();
+  const { data, isPending, isError, error, refetch, isFetching } = useBuckets();
+  const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  const buckets = data ?? [];
   const cli = `aws --endpoint-url ${displayEndpoint} s3 mb s3://my-bucket`;
 
   return (
@@ -31,40 +42,102 @@ export default function S3Page() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="Refresh">
-            <RefreshCw className="size-3.5" />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Refresh"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
           <Button variant="ghost">
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
-          <Button
-            onClick={() =>
-              toast.info("Coming in Phase 3", {
-                description: "The Create bucket dialog lands with the S3 surface.",
-              })
-            }
-          >
+          <Button onClick={() => setCreating(true)}>
             <Plus className="size-3.5" />
             Create bucket
           </Button>
         </div>
       </header>
 
-      <EmptyState
-        icon={HardDrive}
-        title="No buckets here yet"
-        description="Create your first bucket to start storing objects. Floci's S3 accepts every standard SDK and CLI flag — nothing here is fake."
-        primaryAction={{
-          label: "Create your first bucket",
-          icon: Plus,
-          onClick: () =>
-            toast.info("Coming in Phase 3", {
-              description: "Bucket browser + create dialog land with the S3 surface.",
-            }),
-        }}
-        cliCommand={cli}
+      {isPending ? (
+        <LoadingSkeleton />
+      ) : isError ? (
+        <ErrorBlock error={error} onRetry={() => void refetch()} />
+      ) : buckets.length === 0 ? (
+        <EmptyState
+          icon={HardDrive}
+          title="No buckets here yet"
+          description="Create your first bucket to start storing objects. Floci's S3 accepts every standard SDK and CLI flag — nothing here is fake."
+          primaryAction={{
+            label: "Create your first bucket",
+            icon: Plus,
+            onClick: () => setCreating(true),
+          }}
+          cliCommand={cli}
+        />
+      ) : (
+        <BucketTable buckets={buckets} onDelete={(n) => setDeleting(n)} />
+      )}
+
+      <CreateBucketDialog open={creating} onOpenChange={setCreating} />
+      <DeleteBucketDialog
+        bucket={deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
       />
+    </div>
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <Skeleton className="h-8 w-72" />
+      <div className="overflow-hidden rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
+        <div className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5">
+          <Skeleton className="h-3 w-20" />
+        </div>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-2.5 border-b border-[color:var(--border-soft)] px-[var(--row-pad-x)] last:border-b-0"
+            style={{ height: "var(--row-h)" }}
+          >
+            <Skeleton className="size-3.5" />
+            <Skeleton className="h-3.5 w-48" />
+            <Skeleton className="ml-auto h-3.5 w-16" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const view = mapError(error);
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-[12px] border border-[color:color-mix(in_oklab,var(--err)_25%,var(--border))] bg-[color:var(--err-soft)] p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:var(--surface)] text-[color:var(--err)]">
+          <AlertCircle className="size-4" />
+        </span>
+        <div>
+          <h2 className="text-[14px] font-semibold text-[color:var(--text)]">{view.title}</h2>
+          <p className="mt-1 text-[12.5px] text-[color:var(--text-1)]">{view.description}</p>
+          {view.hint && (
+            <p className="mt-2 text-[11.5px] leading-[1.5] text-[color:var(--text-muted)]">
+              {view.hint}
+            </p>
+          )}
+        </div>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        <RefreshCw className="size-3.5" />
+        Try again
+      </Button>
     </div>
   );
 }

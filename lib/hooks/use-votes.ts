@@ -7,6 +7,12 @@ import { useCallback, useEffect, useReducer } from "react";
  * votes survive reloads. Pub-sub keeps every consumer (sidebar pill, hero
  * vote module, etc.) in sync without prop-drilling through React.
  *
+ * Hydration story: the store is constructed with SEED counts only. We do
+ * NOT touch localStorage until `ensureHydrated()` is called from a client
+ * effect — that way SSR / build-time renders match initial client renders.
+ * Once hydrated, listeners fire and the UI re-renders with the merged
+ * voted-state.
+ *
  * Seed counts come from the design handoff (pages-r3.jsx) and are an
  * intentional curation — they read like organic early demand rather than
  * zeroes everywhere.
@@ -31,27 +37,15 @@ interface VoteStore {
   hasVoted(slug: string): boolean;
   vote(slug: string): boolean;
   subscribe(fn: Listener): () => void;
+  ensureHydrated(): void;
+  isHydrated(): boolean;
 }
 
 function createStore(): VoteStore {
   const counts: Record<string, number> = { ...SEED };
   let voted: Record<string, boolean> = {};
+  let hydrated = false;
   const listeners = new Set<Listener>();
-
-  if (typeof window !== "undefined") {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { voted?: Record<string, boolean> };
-        voted = parsed.voted ?? {};
-        for (const k of Object.keys(voted)) {
-          counts[k] = (SEED[k] ?? 0) + 1;
-        }
-      }
-    } catch {
-      // ignore corruption
-    }
-  }
 
   const persist = () => {
     if (typeof window === "undefined") return;
@@ -59,6 +53,27 @@ function createStore(): VoteStore {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ voted }));
     } catch {
       // ignore quota / disabled storage
+    }
+  };
+
+  const ensureHydrated = () => {
+    if (hydrated || typeof window === "undefined") return;
+    hydrated = true;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { voted?: Record<string, boolean> };
+        const stored = parsed.voted ?? {};
+        if (Object.keys(stored).length > 0) {
+          voted = stored;
+          for (const k of Object.keys(stored)) {
+            counts[k] = (SEED[k] ?? 0) + 1;
+          }
+          listeners.forEach((fn) => fn());
+        }
+      }
+    } catch {
+      // ignore corruption
     }
   };
 
@@ -77,6 +92,8 @@ function createStore(): VoteStore {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
+    ensureHydrated,
+    isHydrated: () => hydrated,
   };
 }
 
@@ -90,7 +107,10 @@ export function useVotes(slug: string) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const store = getStore();
 
-  useEffect(() => store.subscribe(force), [store]);
+  useEffect(() => {
+    store.ensureHydrated();
+    return store.subscribe(force);
+  }, [store]);
 
   const vote = useCallback(() => store.vote(slug), [store, slug]);
 

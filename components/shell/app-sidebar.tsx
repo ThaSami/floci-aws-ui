@@ -33,9 +33,13 @@ export function AppSidebar() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Subscribe to the shared vote store so vote pills re-render in sync with
-  // the coming-soon page.
+  // the coming-soon page. ensureHydrated() defers the localStorage read until
+  // after mount so SSR / first client paint match.
   const [, force] = useReducer((x: number) => x + 1, 0);
-  useEffect(() => getVoteStore().subscribe(force), []);
+  useEffect(() => {
+    getVoteStore().ensureHydrated();
+    return getVoteStore().subscribe(force);
+  }, []);
 
   // `/` from anywhere focuses the sidebar filter.
   useEffect(() => {
