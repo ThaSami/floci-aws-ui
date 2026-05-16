@@ -7,15 +7,17 @@ import { HEALTH_PATH } from "@/lib/floci/config";
 export interface ConnectionStatus {
   state: ConnectionState;
   version?: string;
+  latencyMs?: number;
+  lastUpdated?: number;
   refetch: () => void;
 }
 
 export function useConnectionStatus(): ConnectionStatus {
-  const { data, isFetching, isPending, refetch } = useQuery({
+  const { data, dataUpdatedAt, isFetching, isPending, refetch } = useQuery({
     queryKey: ["floci", "health"],
     queryFn: ({ signal }) => probeFloci(HEALTH_PATH, signal),
-    refetchInterval: 10_000,
-    staleTime: 5_000,
+    refetchInterval: 5_000,
+    staleTime: 2_000,
     retry: false,
   });
 
@@ -29,6 +31,8 @@ export function useConnectionStatus(): ConnectionStatus {
   return {
     state,
     version: data?.version,
+    latencyMs: data?.latencyMs,
+    lastUpdated: dataUpdatedAt,
     refetch: () => {
       void refetch();
     },

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-density="tight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Floci — local AWS, no surprise bill</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+  <link rel="stylesheet" href="tokens.css">
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <style>
+    /* splash while babel boots */
+    html, body { margin: 0; height: 100%; background: oklch(0.975 0.008 70); }
+    #boot {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 500 12px/1 "Geist", system-ui, sans-serif; color: oklch(0.52 0.012 70); gap: 8px;
+      transition: opacity .25s ease;
+    }
+    #boot .logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(150deg, oklch(0.78 0.16 35), oklch(0.68 0.18 25));
+      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700;
+      box-shadow: 0 4px 12px -4px oklch(0.68 0.18 25 / 0.4);
+    }
+    [data-theme="dark"] #boot { background: oklch(0.12 0.02 260); color: oklch(0.65 0.012 250); }
+    #root:not(:empty) ~ #boot { opacity: 0; pointer-events: none; }
+  </style>
+
+  <template id="__bundler_thumbnail">
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="200" fill="oklch(0.975 0.008 70)" />
+      <rect x="60" y="60" width="80" height="80" rx="22"
+            fill="oklch(0.72 0.13 30)" />
+      <text x="100" y="119" text-anchor="middle" fill="#fff"
+            font-family="system-ui, sans-serif" font-size="48" font-weight="700"
+            letter-spacing="-0.02em">F</text>
+    </svg>
+  </template>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="boot">
+    <span class="logo">F</span>
+    <span>Floci is starting…</span>
+  </div>
+
+  <script type="text/babel" src="components.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="shell.jsx"></script>
+  <script type="text/babel" src="pages-r3.jsx"></script>
+  <script type="text/babel" src="pages.jsx"></script>
+  <script type="text/babel" src="pages-r2.jsx"></script>
+  <script type="text/babel" src="pages-r2-s3.jsx"></script>
+  <script type="text/babel" src="sdk-dialog.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>

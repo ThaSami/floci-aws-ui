@@ -6,6 +6,7 @@ export interface FlociHealth {
   state: Exclude<ConnectionState, "checking">;
   version?: string;
   services?: Record<string, unknown>;
+  latencyMs?: number;
   raw?: unknown;
 }
 
@@ -22,12 +23,15 @@ export async function probeFloci(
   url: string,
   signal?: AbortSignal,
 ): Promise<FlociHealth> {
+  const start = typeof performance !== "undefined" ? performance.now() : Date.now();
   try {
     const res = await axios.get(url, {
       timeout: 5000,
       signal,
       validateStatus: (s) => s >= 200 && s < 600,
     });
+    const end = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const latencyMs = Math.max(0, Math.round(end - start));
     if (res.status >= 200 && res.status < 300) {
       return {
         state: "connected",
@@ -36,10 +40,11 @@ export async function probeFloci(
           typeof res.data === "object" && res.data !== null
             ? (res.data.services as Record<string, unknown> | undefined)
             : undefined,
+        latencyMs,
         raw: res.data,
       };
     }
-    return { state: "disconnected", raw: res.data };
+    return { state: "disconnected", latencyMs, raw: res.data };
   } catch (err) {
     const ax = err as AxiosError;
     return {

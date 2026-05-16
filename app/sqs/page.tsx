@@ -1,42 +1,67 @@
-import { MessageSquare } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+"use client";
+
+import { MessageSquare, Plus, RefreshCw, Send, Terminal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/common/empty-state";
+import { useEndpoint } from "@/components/endpoint-provider";
+import { toast } from "sonner";
 
 export default function SQSPage() {
-  return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <MessageSquare className="size-5" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">SQS</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Standard and FIFO queues — depth, peek, send, purge.
-            </p>
-          </div>
-        </div>
-        <Badge variant="outline" className="font-mono text-[10px] uppercase tracking-wider">
-          Phase 4
-        </Badge>
-      </header>
+  const { displayEndpoint } = useEndpoint();
+  const cli = `aws --endpoint-url ${displayEndpoint} sqs create-queue --queue-name my-queue`;
 
-      <Card className="flex min-h-64 items-center justify-center p-10 text-center">
-        <div className="flex flex-col items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-lg bg-muted text-muted-foreground">
-            <MessageSquare className="size-5" />
-          </span>
-          <h2 className="text-sm font-semibold">
-            Queue browser landing in Phase 4
-          </h2>
-          <p className="max-w-md text-xs text-muted-foreground">
-            List standard and FIFO queues · live depth and in-flight counts ·
-            send and peek messages respecting visibility timeout · purge ·
-            DLQ redrive when policy is set.
+  return (
+    <div className="fci-page mx-auto w-full max-w-[1280px]">
+      <header className="flex items-start gap-4 pb-5">
+        <div className="flex-1">
+          <h1 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.015em] text-[color:var(--text)]">
+            <MessageSquare className="size-5 text-[color:var(--accent)]" />
+            SQS
+            <span className="inline-flex items-center gap-1 rounded-[4px] border border-[color:var(--ok-soft-border)] bg-[color:var(--ok-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[color:color-mix(in_oklab,var(--ok)_55%,var(--text))]">
+              <span className="size-1.5 rounded-full bg-[color:var(--ok)]" />
+              Active
+            </span>
+          </h1>
+          <p className="mt-1 max-w-[60ch] text-[13.5px] text-[color:var(--text-muted)]">
+            Message queues — Standard for throughput, FIFO for order. Depths refresh every 5 s
+            in the live UI.
           </p>
         </div>
-      </Card>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" aria-label="Refresh">
+            <RefreshCw className="size-3.5" />
+          </Button>
+          <Button variant="ghost">
+            <Terminal className="size-3.5" />
+            SDK snippet
+          </Button>
+          <Button
+            onClick={() =>
+              toast.info("Coming in Phase 4", {
+                description: "Queue list and create dialog land with the SQS surface.",
+              })
+            }
+          >
+            <Plus className="size-3.5" />
+            Create queue
+          </Button>
+        </div>
+      </header>
+
+      <EmptyState
+        icon={Send}
+        title="No queues yet"
+        description="Create a queue, send a message, peek the body — Floci runs standard and FIFO modes locally with no quota and no cost."
+        primaryAction={{
+          label: "Create your first queue",
+          icon: Plus,
+          onClick: () =>
+            toast.info("Coming in Phase 4", {
+              description: "Queue browser + send/peek surface land with the SQS phase.",
+            }),
+        }}
+        cliCommand={cli}
+      />
     </div>
   );
 }
