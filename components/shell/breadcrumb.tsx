@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getService } from "@/lib/services";
 
@@ -10,7 +10,7 @@ interface Crumb {
   href?: string;
 }
 
-function deriveCrumbs(pathname: string): Crumb[] {
+function deriveCrumbs(pathname: string, params: URLSearchParams): Crumb[] {
   const out: Crumb[] = [{ label: "Floci", href: "/" }];
 
   if (pathname === "/" || pathname === "") {
@@ -19,9 +19,33 @@ function deriveCrumbs(pathname: string): Crumb[] {
   }
 
   if (pathname.startsWith("/s3")) {
-    out.push({ label: "S3" });
+    const bucket = params.get("bucket") ?? "";
+    const prefix = params.get("prefix") ?? "";
+    if (!bucket) {
+      out.push({ label: "S3" });
+      return out;
+    }
+    out.push({ label: "S3", href: "/s3" });
+    out.push({
+      label: bucket,
+      href: prefix ? `/s3?bucket=${encodeURIComponent(bucket)}` : undefined,
+    });
+    if (prefix) {
+      const parts = prefix.replace(/\/+$/, "").split("/").filter(Boolean);
+      parts.forEach((p, i) => {
+        const isLast = i === parts.length - 1;
+        const sub = parts.slice(0, i + 1).join("/") + "/";
+        out.push({
+          label: p,
+          href: isLast
+            ? undefined
+            : `/s3?bucket=${encodeURIComponent(bucket)}&prefix=${encodeURIComponent(sub)}`,
+        });
+      });
+    }
     return out;
   }
+
   if (pathname.startsWith("/sqs")) {
     out.push({ label: "SQS" });
     return out;
@@ -43,12 +67,14 @@ function deriveCrumbs(pathname: string): Crumb[] {
 
 export function HeaderBreadcrumb() {
   const pathname = usePathname();
-  const crumbs = deriveCrumbs(pathname);
+  const params = useSearchParams();
+  const crumbs = deriveCrumbs(pathname, params);
 
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
+        const interactive = !last && !!c.href;
         const inner = (
           <span
             className={
@@ -68,7 +94,7 @@ export function HeaderBreadcrumb() {
                 aria-hidden
               />
             )}
-            {!last && c.href ? <Link href={c.href}>{inner}</Link> : inner}
+            {interactive ? <Link href={c.href!}>{inner}</Link> : inner}
           </span>
         );
       })}

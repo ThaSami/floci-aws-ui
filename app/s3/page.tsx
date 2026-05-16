@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, HardDrive, Plus, RefreshCw, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { BucketTable } from "@/components/s3/bucket-table";
+import { BucketDetail } from "@/components/s3/bucket-detail";
 import { CreateBucketDialog } from "@/components/s3/create-bucket-dialog";
 import { DeleteBucketDialog } from "@/components/s3/delete-bucket-dialog";
 import { useBuckets } from "@/lib/hooks/use-buckets";
@@ -13,6 +15,27 @@ import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
 
 export default function S3Page() {
+  return (
+    <div className="fci-page mx-auto w-full max-w-[1280px]">
+      <Suspense fallback={null}>
+        <S3Router />
+      </Suspense>
+    </div>
+  );
+}
+
+function S3Router() {
+  const search = useSearchParams();
+  const bucket = search.get("bucket") ?? "";
+  const prefix = search.get("prefix") ?? "";
+
+  if (bucket) {
+    return <BucketDetail bucket={bucket} prefix={prefix} />;
+  }
+  return <BucketListView />;
+}
+
+function BucketListView() {
   const { displayEndpoint } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useBuckets();
   const [creating, setCreating] = useState(false);
@@ -22,7 +45,7 @@ export default function S3Page() {
   const cli = `aws --endpoint-url ${displayEndpoint} s3 mb s3://my-bucket`;
 
   return (
-    <div className="fci-page mx-auto w-full max-w-[1280px]">
+    <>
       <header className="flex items-start gap-4 pb-5">
         <div className="flex-1">
           <h1 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.015em] text-[color:var(--text)]">
@@ -87,7 +110,7 @@ export default function S3Page() {
         bucket={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
       />
-    </div>
+    </>
   );
 }
 

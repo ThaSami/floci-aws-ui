@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { ChevronDown, Globe, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -28,7 +28,11 @@ export function TopBar() {
         <SidebarTrigger className="-ml-1 size-7 text-[color:var(--text-muted)] hover:bg-[color:var(--surface-2)] hover:text-[color:var(--text-1)]" />
         <div className="hidden h-4 w-px bg-[color:var(--border-soft)] sm:block" />
         <div className="min-w-0 flex-1">
-          <HeaderBreadcrumb />
+          {/* HeaderBreadcrumb uses useSearchParams() — needs a Suspense boundary so
+              static prerender of every route doesn't bail out. */}
+          <Suspense fallback={null}>
+            <HeaderBreadcrumb />
+          </Suspense>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

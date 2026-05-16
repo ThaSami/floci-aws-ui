@@ -14,7 +14,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "smoke:multipart": "node scripts/smoke-multipart-s3.mjs",
-    "seed:buckets": "node scripts/seed-buckets.mjs"
+    "seed:buckets": "node scripts/seed-buckets.mjs",
+    "seed:objects": "node scripts/seed-objects.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1048.0",
