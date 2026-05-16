@@ -2,27 +2,17 @@
 
 import { useState } from "react";
 import { Command, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ConnectionStatus } from "@/components/shell/connection-status";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { CommandPalette } from "@/components/shell/command-palette";
-
-const REGIONS = [
-  "us-east-1",
-  "us-east-2",
-  "us-west-1",
-  "us-west-2",
-  "eu-west-1",
-  "eu-central-1",
-  "ap-southeast-1",
-  "ap-northeast-1",
-] as const;
+import { useEndpoint } from "@/components/endpoint-provider";
+import { REGIONS } from "@/lib/floci/config";
 
 export function TopBar() {
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [region, setRegion] = useState("us-east-1");
+  const { region, setRegion } = useEndpoint();
 
   return (
     <>
@@ -44,7 +34,7 @@ export function TopBar() {
         </button>
 
         <div className="ml-auto flex items-center gap-1">
-          <ConnectionStatus state="checking" />
+          <ConnectionStatus />
 
           <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
 

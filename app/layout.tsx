@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { EndpointProvider } from "@/components/endpoint-provider";
+import { QueryProvider } from "@/components/query-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import "./globals.css";
 
@@ -34,8 +36,12 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-background text-foreground">
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
-          <Toaster richColors closeButton />
+          <EndpointProvider>
+            <QueryProvider>
+              <AppShell>{children}</AppShell>
+              <Toaster richColors closeButton />
+            </QueryProvider>
+          </EndpointProvider>
         </ThemeProvider>
       </body>
     </html>
