@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -20,24 +21,27 @@ export type PresignMethod = "GET" | "PUT" | "DELETE";
  */
 export function usePresignedUrlGenerator() {
   const client = useS3PresignClient();
-  return async ({
-    bucket,
-    key,
-    method,
-    expiresIn,
-  }: {
-    bucket: string;
-    key: string;
-    method: PresignMethod;
-    /** Seconds. AWS allows up to 7 days (604800 s) per real S3. */
-    expiresIn: number;
-  }): Promise<string> => {
-    const cmd =
-      method === "GET"
-        ? new GetObjectCommand({ Bucket: bucket, Key: key })
-        : method === "PUT"
-          ? new PutObjectCommand({ Bucket: bucket, Key: key })
-          : new DeleteObjectCommand({ Bucket: bucket, Key: key });
-    return getSignedUrl(client, cmd, { expiresIn });
-  };
+  return useCallback(
+    async ({
+      bucket,
+      key,
+      method,
+      expiresIn,
+    }: {
+      bucket: string;
+      key: string;
+      method: PresignMethod;
+      /** Seconds. AWS allows up to 7 days (604800 s) per real S3. */
+      expiresIn: number;
+    }): Promise<string> => {
+      const cmd =
+        method === "GET"
+          ? new GetObjectCommand({ Bucket: bucket, Key: key })
+          : method === "PUT"
+            ? new PutObjectCommand({ Bucket: bucket, Key: key })
+            : new DeleteObjectCommand({ Bucket: bucket, Key: key });
+      return getSignedUrl(client, cmd, { expiresIn });
+    },
+    [client],
+  );
 }
