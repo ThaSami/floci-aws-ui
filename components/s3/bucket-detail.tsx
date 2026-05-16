@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { AlertCircle, HardDrive, RefreshCw, Terminal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,11 +10,14 @@ import { PathBreadcrumb } from "@/components/s3/path-breadcrumb";
 import { ObjectTable } from "@/components/s3/object-table";
 import { BucketStatsStrip } from "@/components/s3/bucket-stats-strip";
 import { ObjectDetailSheet } from "@/components/s3/object-detail-sheet";
+import { PresignedUrlDialog } from "@/components/s3/presigned-url-dialog";
+import { UploadZone } from "@/components/s3/upload-zone";
+import { UploadProgress } from "@/components/s3/upload-progress";
 import { useObjects } from "@/lib/hooks/use-objects";
 import { useBuckets } from "@/lib/hooks/use-buckets";
+import { useUploads } from "@/lib/hooks/use-uploads";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
-import { toast } from "sonner";
 
 export function BucketDetail({
   bucket,
@@ -32,11 +35,12 @@ export function BucketDetail({
   );
   const { data: bucketsData } = useBuckets();
   const bucketMeta = bucketsData?.find((b) => b.name === bucket);
+  const { uploads, addFiles, dismiss } = useUploads(bucket, prefix);
+  const [presignKey, setPresignKey] = useState<string | null>(null);
 
   const selectedKey = search.get("select");
   const cli = `aws --endpoint-url ${displayEndpoint} s3 cp ./file.txt s3://${bucket}/${prefix}file.txt`;
 
-  // Update ?select while preserving other query params.
   const setSelected = useCallback(
     (key: string | null) => {
       const params = new URLSearchParams(search.toString());
@@ -47,6 +51,17 @@ export function BucketDetail({
     },
     [router, search],
   );
+
+  // Hidden file input — clicking the Upload button opens it.
+  const onPickFiles = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.onchange = () => {
+      if (input.files) addFiles(Array.from(input.files));
+    };
+    input.click();
+  };
 
   return (
     <>
@@ -81,13 +96,7 @@ export function BucketDetail({
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
-          <Button
-            onClick={() =>
-              toast.info("Upload", {
-                description: "Drag-and-drop upload lands in Phase 3c.",
-              })
-            }
-          >
+          <Button onClick={onPickFiles}>
             <Upload className="size-3.5" />
             Upload
           </Button>
@@ -102,43 +111,57 @@ export function BucketDetail({
         <PathBreadcrumb bucket={bucket} prefix={prefix} />
       </div>
 
-      {isPending ? (
-        <LoadingSkeleton />
-      ) : isError ? (
-        <ErrorBlock error={error} onRetry={() => void refetch()} />
-      ) : data.folders.length === 0 && data.objects.length === 0 ? (
-        <EmptyState
-          icon={Upload}
-          title={prefix ? "This folder is empty" : "This bucket is empty"}
-          description={
-            prefix
-              ? `Drop files anywhere on this page to upload into ${prefix}.`
-              : "Drop files anywhere on this page to upload, or use the CLI to bulk-load."
-          }
-          primaryAction={{
-            label: "Upload files",
-            icon: Upload,
-            onClick: () =>
-              toast.info("Upload", {
-                description: "Drag-and-drop upload lands in Phase 3c.",
-              }),
-          }}
-          cliCommand={cli}
-          size="inline"
-        />
-      ) : (
-        <ObjectTable
-          bucket={bucket}
-          prefix={prefix}
-          listing={data}
-          onSelectObject={setSelected}
-        />
+      {uploads.length > 0 && (
+        <div className="mb-3">
+          <UploadProgress uploads={uploads} onDismiss={dismiss} />
+        </div>
       )}
+
+      <UploadZone bucket={bucket} prefix={prefix} onFiles={addFiles}>
+        {isPending ? (
+          <LoadingSkeleton />
+        ) : isError ? (
+          <ErrorBlock error={error} onRetry={() => void refetch()} />
+        ) : data.folders.length === 0 && data.objects.length === 0 ? (
+          <EmptyState
+            icon={Upload}
+            title={prefix ? "This folder is empty" : "This bucket is empty"}
+            description={
+              prefix
+                ? `Drop files anywhere on this page to upload into ${prefix}.`
+                : "Drop files anywhere on this page to upload, or use the CLI to bulk-load."
+            }
+            primaryAction={{
+              label: "Upload files",
+              icon: Upload,
+              onClick: onPickFiles,
+            }}
+            cliCommand={cli}
+            size="inline"
+          />
+        ) : (
+          <ObjectTable
+            bucket={bucket}
+            prefix={prefix}
+            listing={data}
+            onSelectObject={setSelected}
+            onPresignObject={setPresignKey}
+          />
+        )}
+      </UploadZone>
 
       <ObjectDetailSheet
         bucket={bucket}
         objectKey={selectedKey}
         onClose={() => setSelected(null)}
+        onPresign={setPresignKey}
+      />
+
+      <PresignedUrlDialog
+        open={presignKey !== null}
+        onOpenChange={(open) => !open && setPresignKey(null)}
+        bucket={bucket}
+        objectKey={presignKey}
       />
     </>
   );

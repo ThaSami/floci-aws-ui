@@ -68,10 +68,12 @@ export function ObjectDetailSheet({
   bucket,
   objectKey,
   onClose,
+  onPresign,
 }: {
   bucket: string;
   objectKey: string | null;
   onClose: () => void;
+  onPresign: (key: string) => void;
 }) {
   const open = !!objectKey;
   const s3 = useS3Client();
@@ -179,11 +181,8 @@ export function ObjectDetailSheet({
               </Button>
               <Button
                 variant="outline"
-                onClick={() =>
-                  toast.info("Presigned URL dialog", {
-                    description: "Lands in Phase 3c with method + TTL controls.",
-                  })
-                }
+                onClick={() => objectKey && onPresign(objectKey)}
+                disabled={!objectKey}
               >
                 <Link2 className="size-3.5" />
                 Generate presigned URL

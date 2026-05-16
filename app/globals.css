@@ -426,4 +426,48 @@ code, pre, kbd, samp, .mono {
   .fci-storage[data-class="ONEZONE_IA"]    { background: color-mix(in oklab, var(--info) 8%,  var(--surface-3)); color: var(--text-muted); }
   .fci-storage[data-class="GLACIER"]       { background: color-mix(in oklab, var(--info) 18%, var(--surface-3)); color: color-mix(in oklab, var(--info) 65%, var(--text)); border-color: color-mix(in oklab, var(--info) 25%, var(--border-soft)); }
   .fci-storage[data-class="DEEP_ARCHIVE"]  { background: color-mix(in oklab, var(--info) 25%, var(--surface-3)); color: color-mix(in oklab, var(--info) 75%, var(--text)); border-color: color-mix(in oklab, var(--info) 30%, var(--border-soft)); }
+
+  /* Native <input type="range"> styled to match the accent. Used by the
+     presigned URL dialog's expiry slider. */
+  .fci-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .fci-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+  }
+  .fci-range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 0;
+  }
+  .fci-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 2px solid var(--elevated);
+    box-shadow: 0 0 0 1px var(--border-strong), 0 2px 6px rgba(0,0,0,.18);
+    transition: transform .12s;
+  }
+  .fci-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 2px solid var(--elevated);
+    box-shadow: 0 0 0 1px var(--border-strong), 0 2px 6px rgba(0,0,0,.18);
+  }
+  .fci-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 30%, transparent), 0 2px 6px rgba(0,0,0,.18);
+  }
+  .fci-range:active::-webkit-slider-thumb { transform: scale(1.08); }
 }

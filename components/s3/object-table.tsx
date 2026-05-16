@@ -73,11 +73,13 @@ export function ObjectTable({
   prefix,
   listing,
   onSelectObject,
+  onPresignObject,
 }: {
   bucket: string;
   prefix: string;
   listing: ObjectListing;
   onSelectObject: (key: string) => void;
+  onPresignObject: (key: string) => void;
 }) {
   const { displayEndpoint } = useEndpoint();
   const [search, setSearch] = useState("");
@@ -270,14 +272,14 @@ export function ObjectTable({
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                aria-label="Open details"
-                                onClick={() => onSelectObject(r.key)}
+                                aria-label="Generate presigned URL"
+                                onClick={() => onPresignObject(r.key)}
                               >
                                 <Link2 className="size-3.5" />
                               </Button>
                             }
                           />
-                          <TooltipContent side="top">Open details</TooltipContent>
+                          <TooltipContent side="top">Generate presigned URL</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger

@@ -42,3 +42,24 @@ export function useSqsClient(): SQSClient {
     [httpTarget, region],
   );
 }
+
+/**
+ * Second S3 client bound to the **user-facing** endpoint (displayEndpoint),
+ * not the same-origin proxy. Used for presigned URL generation: the signed
+ * URL needs to point at where Floci actually listens so users can paste it
+ * into curl / share it / etc. With FLOCI_AUTH_VALIDATE_SIGNATURES=true the
+ * canonical request's host must match, so we sign against the real host.
+ */
+export function useS3PresignClient(): S3Client {
+  const { displayEndpoint, region } = useEndpoint();
+  return useMemo(
+    () =>
+      new S3Client({
+        endpoint: displayEndpoint,
+        forcePathStyle: true,
+        region,
+        credentials: DUMMY_CREDENTIALS,
+      }),
+    [displayEndpoint, region],
+  );
+}
