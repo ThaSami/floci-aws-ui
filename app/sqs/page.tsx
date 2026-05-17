@@ -20,6 +20,7 @@ import { QueueDetail } from "@/components/sqs/queue-detail";
 import { CreateQueueDialog } from "@/components/sqs/create-queue-dialog";
 import { DeleteQueueDialog } from "@/components/sqs/delete-queue-dialog";
 import { PurgeQueueDialog } from "@/components/sqs/purge-queue-dialog";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useQueues, type QueueRow } from "@/lib/hooks/use-queues";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
@@ -45,7 +46,7 @@ function SqsSurface() {
 }
 
 function QueueListView() {
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("All");
   const { data, isPending, isError, error, refetch, isFetching } =
@@ -53,6 +54,8 @@ function QueueListView() {
   const [creating, setCreating] = useState(false);
   const [purgeTarget, setPurgeTarget] = useState<QueueRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<QueueRow | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
+  const [snippetQueue, setSnippetQueue] = useState<QueueRow | null>(null);
 
   const queues = data ?? [];
   const cli = `aws --endpoint-url ${displayEndpoint} sqs create-queue --queue-name my-queue`;
@@ -84,7 +87,7 @@ function QueueListView() {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
-          <Button variant="ghost">
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -125,6 +128,7 @@ function QueueListView() {
           filterType={typeFilter}
           onPurge={(q) => setPurgeTarget(q)}
           onDelete={(q) => setDeleteTarget(q)}
+          onSnippet={(q) => setSnippetQueue(q)}
         />
       )}
 
@@ -136,6 +140,26 @@ function QueueListView() {
       <DeleteQueueDialog
         queue={deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["sqs-create-queue", "sqs-send-message", "sqs-receive-message"]}
+        defaultTopicId="sqs-create-queue"
+        context={{ endpoint: displayEndpoint, region }}
+      />
+      <SdkSnippetDialog
+        open={snippetQueue !== null}
+        onOpenChange={(open) => !open && setSnippetQueue(null)}
+        topicIds={["sqs-send-message", "sqs-receive-message", "sqs-create-queue"]}
+        defaultTopicId="sqs-send-message"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          queueUrl: snippetQueue?.displayUrl,
+          queueName: snippetQueue?.name,
+          fifo: snippetQueue?.type === "FIFO",
+        }}
       />
     </>
   );

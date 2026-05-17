@@ -47,11 +47,13 @@ export function QueueTable({
   filterType,
   onPurge,
   onDelete,
+  onSnippet,
 }: {
   queues: QueueRow[];
   filterType: "All" | "Standard" | "FIFO";
   onPurge: (queue: QueueRow) => void;
   onDelete: (queue: QueueRow) => void;
+  onSnippet?: (queue: QueueRow) => void;
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
@@ -169,6 +171,7 @@ export function QueueTable({
                 onPurge={() => onPurge(q)}
                 onDelete={() => onDelete(q)}
                 onCopyUrl={() => copyUrl(q)}
+                onSnippet={onSnippet ? () => onSnippet(q) : undefined}
               />
             ))}
             {sorted.length === 0 && (
@@ -206,11 +209,13 @@ function QueueRowEl({
   onPurge,
   onDelete,
   onCopyUrl,
+  onSnippet,
 }: {
   q: QueueRow;
   onPurge: () => void;
   onDelete: () => void;
   onCopyUrl: () => void;
+  onSnippet?: () => void;
 }) {
   const detailHref = `/sqs?queue=${encodeURIComponent(q.name)}`;
   return (
@@ -277,11 +282,10 @@ function QueueRowEl({
                   variant="ghost"
                   size="icon-sm"
                   aria-label="SDK snippet"
-                  onClick={() =>
-                    toast.info("SDK snippet dialog", {
-                      description: "Lands in Phase 5 with full multi-language tabs.",
-                    })
-                  }
+                  onClick={() => {
+                    if (onSnippet) onSnippet();
+                    else toast.info("SDK snippet dialog");
+                  }}
                 >
                   <Terminal className="size-3.5" />
                 </Button>

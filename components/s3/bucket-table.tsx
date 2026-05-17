@@ -46,9 +46,11 @@ function fmtDate(d?: Date): string {
 export function BucketTable({
   buckets,
   onDelete,
+  onSnippet,
 }: {
   buckets: BucketRow[];
   onDelete: (name: string) => void;
+  onSnippet?: (bucket: BucketRow) => void;
 }) {
   const { displayEndpoint } = useEndpoint();
   const [search, setSearch] = useState("");
@@ -180,11 +182,10 @@ export function BucketTable({
                             variant="ghost"
                             size="icon-sm"
                             aria-label="SDK snippet"
-                            onClick={() =>
-                              toast.info("SDK snippet dialog", {
-                                description: "Lands in Phase 5 with full multi-language tabs.",
-                              })
-                            }
+                            onClick={() => {
+                              if (onSnippet) onSnippet(b);
+                              else toast.info("SDK snippet dialog");
+                            }}
                           >
                             <Terminal className="size-3.5" />
                           </Button>

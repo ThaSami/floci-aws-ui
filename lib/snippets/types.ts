@@ -1,0 +1,46 @@
+export type Language = "boto3" | "js-v3" | "java-v2" | "cli";
+
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  boto3: "boto3",
+  "js-v3": "AWS SDK v3 (JS/TS)",
+  "java-v2": "AWS SDK v2 (Java)",
+  cli: "AWS CLI",
+};
+
+export const LANGUAGE_FILE_EXT: Record<Language, string> = {
+  boto3: "py",
+  "js-v3": "ts",
+  "java-v2": "java",
+  cli: "sh",
+};
+
+export interface SnippetContext {
+  /** User-facing endpoint, what the user pastes (e.g. http://localhost:4566). */
+  endpoint: string;
+  /** Region the active client targets — Floci ignores it, but the SDK requires one. */
+  region: string;
+  /** S3 bucket if applicable. */
+  bucket?: string;
+  /** S3 prefix (folder); included verbatim in path-style URLs. */
+  prefix?: string;
+  /** S3 object key. */
+  objectKey?: string;
+  /** SQS queue URL as Floci returns it (used by CLI / SDKs). */
+  queueUrl?: string;
+  /** SQS queue name, for create-queue and FIFO hints. */
+  queueName?: string;
+  /** SQS — true for FIFO queues. */
+  fifo?: boolean;
+}
+
+export interface SnippetTopic {
+  id: string;
+  /** Group key used for ordering / labelling in the picker. */
+  group: "S3" | "SQS";
+  /** Short title shown in the picker / tab strip. */
+  label: string;
+  /** One-liner explaining what the snippet does. */
+  description: string;
+  /** Returns the rendered snippet for the given language. */
+  render: Record<Language, (ctx: SnippetContext) => string>;
+}

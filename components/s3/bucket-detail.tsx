@@ -13,6 +13,7 @@ import { ObjectDetailSheet } from "@/components/s3/object-detail-sheet";
 import { PresignedUrlDialog } from "@/components/s3/presigned-url-dialog";
 import { UploadZone } from "@/components/s3/upload-zone";
 import { UploadProgress } from "@/components/s3/upload-progress";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useObjects } from "@/lib/hooks/use-objects";
 import { useBuckets } from "@/lib/hooks/use-buckets";
 import { useUploads } from "@/lib/hooks/use-uploads";
@@ -28,7 +29,7 @@ export function BucketDetail({
 }) {
   const router = useRouter();
   const search = useSearchParams();
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useObjects(
     bucket,
     prefix,
@@ -37,6 +38,7 @@ export function BucketDetail({
   const bucketMeta = bucketsData?.find((b) => b.name === bucket);
   const { uploads, addFiles, dismiss } = useUploads(bucket, prefix);
   const [presignKey, setPresignKey] = useState<string | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
 
   const selectedKey = search.get("select");
   const cli = `aws --endpoint-url ${displayEndpoint} s3 cp ./file.txt s3://${bucket}/${prefix}file.txt`;
@@ -92,7 +94,7 @@ export function BucketDetail({
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
-          <Button variant="ghost">
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -162,6 +164,13 @@ export function BucketDetail({
         onOpenChange={(open) => !open && setPresignKey(null)}
         bucket={bucket}
         objectKey={presignKey}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["s3-list-objects", "s3-put-object", "s3-list-buckets"]}
+        defaultTopicId="s3-list-objects"
+        context={{ endpoint: displayEndpoint, region, bucket, prefix }}
       />
     </>
   );

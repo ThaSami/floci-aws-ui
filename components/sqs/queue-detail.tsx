@@ -27,18 +27,20 @@ import { QueueAttributes } from "@/components/sqs/queue-attributes";
 import { PurgeQueueDialog } from "@/components/sqs/purge-queue-dialog";
 import { DeleteQueueDialog } from "@/components/sqs/delete-queue-dialog";
 import { RedriveDialog } from "@/components/sqs/redrive-dialog";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useQueues, type QueueRow } from "@/lib/hooks/use-queues";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
 export function QueueDetail({ queueName }: { queueName: string }) {
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } =
     useQueues(true);
   const [purgeTarget, setPurgeTarget] = useState<QueueRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<QueueRow | null>(null);
   const [redriving, setRedriving] = useState(false);
+  const [snippetOpen, setSnippetOpen] = useState(false);
 
   const queue = useMemo(
     () => data?.find((q) => q.name === queueName) ?? null,
@@ -174,7 +176,7 @@ export function QueueDetail({ queueName }: { queueName: string }) {
               Refresh queue stats now
             </TooltipContent>
           </Tooltip>
-          <Button variant="ghost">
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -240,6 +242,19 @@ export function QueueDetail({ queueName }: { queueName: string }) {
         sources={sourceQueues}
         open={redriving}
         onOpenChange={setRedriving}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["sqs-send-message", "sqs-receive-message", "sqs-create-queue"]}
+        defaultTopicId="sqs-send-message"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          queueUrl: queue.displayUrl,
+          queueName: queue.name,
+          fifo: queue.type === "FIFO",
+        }}
       />
     </>
   );

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { BucketTable } from "@/components/s3/bucket-table";
+import type { BucketRow } from "@/lib/hooks/use-buckets";
 import { BucketDetail } from "@/components/s3/bucket-detail";
 import { CreateBucketDialog } from "@/components/s3/create-bucket-dialog";
 import { DeleteBucketDialog } from "@/components/s3/delete-bucket-dialog";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useBuckets } from "@/lib/hooks/use-buckets";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
@@ -36,10 +38,12 @@ function S3Router() {
 }
 
 function BucketListView() {
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useBuckets();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
+  const [snippetBucket, setSnippetBucket] = useState<BucketRow | null>(null);
 
   const buckets = data ?? [];
   const cli = `aws --endpoint-url ${displayEndpoint} s3 mb s3://my-bucket`;
@@ -74,7 +78,7 @@ function BucketListView() {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
-          <Button variant="ghost">
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -102,13 +106,35 @@ function BucketListView() {
           cliCommand={cli}
         />
       ) : (
-        <BucketTable buckets={buckets} onDelete={(n) => setDeleting(n)} />
+        <BucketTable
+          buckets={buckets}
+          onDelete={(n) => setDeleting(n)}
+          onSnippet={(b) => setSnippetBucket(b)}
+        />
       )}
 
       <CreateBucketDialog open={creating} onOpenChange={setCreating} />
       <DeleteBucketDialog
         bucket={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["s3-list-buckets", "s3-list-objects", "s3-put-object"]}
+        defaultTopicId="s3-list-buckets"
+        context={{ endpoint: displayEndpoint, region }}
+      />
+      <SdkSnippetDialog
+        open={snippetBucket !== null}
+        onOpenChange={(open) => !open && setSnippetBucket(null)}
+        topicIds={["s3-list-objects", "s3-put-object", "s3-list-buckets"]}
+        defaultTopicId="s3-list-objects"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          bucket: snippetBucket?.name,
+        }}
       />
     </>
   );
