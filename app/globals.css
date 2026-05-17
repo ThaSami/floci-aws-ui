@@ -394,6 +394,24 @@ code, pre, kbd, samp, .mono {
   .fci-method[data-m="PUT"]    { background: color-mix(in oklab, var(--warn) 18%, var(--surface-3)); color: color-mix(in oklab, var(--warn) 50%, var(--text)); }
   .fci-method[data-m="DELETE"] { background: color-mix(in oklab, var(--err)  18%, var(--surface-3)); color: var(--err); }
 
+  /* SG rule protocol pill — TCP / UDP neutral, ICMP info-blue, All warn-amber.
+     Tone mapping uses existing status tokens only — no new colour values. */
+  .fci-proto {
+    font: 600 10.5px/1 var(--font-mono), monospace;
+    letter-spacing: .04em;
+    padding: 3px 5px;
+    border-radius: 4px;
+    text-align: center;
+    background: var(--surface-3);
+    color: var(--text-1);
+    min-width: 42px;
+  }
+  .fci-proto[data-p="tcp"]    { background: var(--surface-3); color: var(--text-1); }
+  .fci-proto[data-p="udp"]    { background: var(--surface-3); color: var(--text-1); }
+  .fci-proto[data-p="icmp"]   { background: color-mix(in oklab, var(--info) 18%, var(--surface-3)); color: color-mix(in oklab, var(--info) 60%, var(--text)); }
+  .fci-proto[data-p="icmpv6"] { background: color-mix(in oklab, var(--info) 18%, var(--surface-3)); color: color-mix(in oklab, var(--info) 60%, var(--text)); }
+  .fci-proto[data-p="all"]    { background: color-mix(in oklab, var(--warn) 18%, var(--surface-3)); color: color-mix(in oklab, var(--warn) 50%, var(--text)); }
+
   /* Activity feed row hover. */
   .fci-activity-row:hover { background: var(--surface-2); }
 
