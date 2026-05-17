@@ -35,6 +35,12 @@ To seed sample data so the UI isn't empty:
 
 ```bash
 npm install                     # one-time
+npm run seed                    # everything in one shot (buckets + objects + queues)
+```
+
+The unified script wraps three focused ones if you want partial seeds:
+
+```bash
 npm run seed:buckets            # 6 buckets in mixed regions
 npm run seed:objects            # ~70 objects with a mix of types and depths
 npm run seed:queues             # 7 queues (Standard + FIFO + DLQ pair)

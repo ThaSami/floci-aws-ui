@@ -18,6 +18,7 @@
     "test:coverage": "vitest run --coverage",
     "smoke:multipart": "node scripts/smoke-multipart-s3.mjs",
     "clean:dev": "rm -rf .next node_modules/.cache",
+    "seed": "bash scripts/seed.sh",
     "seed:buckets": "node scripts/seed-buckets.mjs",
     "seed:objects": "node scripts/seed-objects.mjs",
     "seed:queues": "node scripts/seed-queues.mjs"
