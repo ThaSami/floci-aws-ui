@@ -4,7 +4,7 @@ A beautiful, fast browser client for [Floci](https://github.com/floci-io/floci) 
 
 Drop it next to Floci in `docker compose up` and your local S3 buckets and SQS queues appear in your browser at `http://localhost:8080`. No cloud account, no quota, no cost.
 
-> **Status:** Early MVP. S3 and SQS are fully wired; every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
+> **Status:** Early MVP. S3, SQS, VPC, and Security Groups are fully wired; the rest of the 40-service catalogue has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
 
 ---
 
@@ -44,6 +44,7 @@ The unified script wraps three focused ones if you want partial seeds:
 npm run seed:buckets            # 6 buckets in mixed regions
 npm run seed:objects            # ~70 objects with a mix of types and depths
 npm run seed:queues             # 7 queues (Standard + FIFO + DLQ pair)
+npm run seed:networking         # default VPC + custom VPC + 4 SGs with realistic rule sets
 ```
 
 ## Architecture at a glance
@@ -105,7 +106,7 @@ Locked. New dependencies get flagged in PRs.
 - **React 19**, TypeScript strict, Tailwind CSS 4
 - **shadcn/ui on `@base-ui/react`** (not Radix — uses `render={<X/>}` instead of `asChild`)
 - **TanStack Query 5** for all server state
-- **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/client-sqs`, `@aws-sdk/lib-storage`, `@aws-sdk/s3-request-presigner`)
+- **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/client-sqs`, `@aws-sdk/client-ec2`, `@aws-sdk/lib-storage`, `@aws-sdk/s3-request-presigner`)
 - **Vitest** + happy-dom for unit tests (pure-function suite)
 
 ## Roadmap
@@ -118,6 +119,8 @@ The MVP is intentionally **two beautiful screens, polished placeholders for ever
 | Infra wiring (clients, query, health, errors) | ✅ |
 | S3 — buckets, objects, upload (multipart), presigned URLs | ✅ |
 | SQS — queues, send / receive / peek, DLQ + redrive | ✅ |
+| VPC — list / detail with subnets, create / delete, default-VPC nudge | ✅ |
+| Security Groups — list / detail with inbound + outbound rule editor, api-only enforcement pill | ✅ |
 | Polish — SDK snippet dialog, empty states, command palette, tests | ✅ |
 | Distribution — Docker image, compose, docs | ✅ (you are here) |
 | CI — Actions for build / lint / test / image publish | next |

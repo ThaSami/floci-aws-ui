@@ -21,7 +21,8 @@
     "seed": "bash scripts/seed.sh",
     "seed:buckets": "node scripts/seed-buckets.mjs",
     "seed:objects": "node scripts/seed-objects.mjs",
-    "seed:queues": "node scripts/seed-queues.mjs"
+    "seed:queues": "node scripts/seed-queues.mjs",
+    "seed:networking": "node scripts/seed-networking.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.1048.0",

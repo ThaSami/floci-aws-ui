@@ -47,6 +47,8 @@ app/
   page.tsx                    dashboard
   s3/page.tsx                 list/detail branches on ?bucket=; ?action=create | snippet
   sqs/page.tsx                list/detail branches on ?queue=; ?action=create | snippet
+  vpc/page.tsx                list/detail branches on ?vpc=; ?action=create | snippet
+  security-groups/page.tsx    list/detail branches on ?sg=; ?action=create | snippet
   services/[slug]/page.tsx    coming-soon catch-all — generateStaticParams over lib/services.ts
   error.tsx                   root error boundary, surfaces mapError() output
 components/
@@ -62,6 +64,13 @@ components/
   sqs/                        QueueTable, QueueDetail, CreateQueueDialog, DeleteQueueDialog,
                               PurgeQueueDialog, SendMessageForm, ReceivePanel, MessageCard,
                               QueueAttributes, RedriveDialog
+  vpc/                        VpcTable, VpcDetail, CreateVpcDialog, DeleteVpcDialog
+                              (subnets table is read-only inside VpcDetail; subnet write
+                              ops deferred to v0.3)
+  security-groups/            SgTable, SgDetail, SgRuleTable, AddRuleDialog,
+                              CreateSgDialog, DeleteSgDialog, UsedByPanel
+                              (rules render with .fci-proto pill + api-only badge —
+                              Floci stores rules but does not enforce them)
   endpoint-provider.tsx       endpoint/region context + localStorage persistence +
                               window.__FLOCI_CONFIG__ runtime injection fallback
   query-provider.tsx          TanStack Query client with floci-aware retry defaults
@@ -70,9 +79,15 @@ lib/
   services.ts                 canonical 40-service metadata (slug, name, group, description, cliExample, active)
   snippets/
     types.ts                  Language / SnippetContext / SnippetTopic shapes
-    registry.ts               six topics × four languages (boto3, JS v3, Java v2, CLI)
+                              (context includes vpcId / sgId / sgName / cidr for EC2 topics)
+    registry.ts               ten topics × four languages (boto3, JS v3, Java v2, CLI):
+                              S3 (3), SQS (3), EC2 (vpc-list, vpc-create, sg-list,
+                              sg-authorize-ingress)
   aws/clients.ts              useS3Client / useSqsClient (proxy-bound) +
                               useS3PresignClient (displayEndpoint-bound for paste-ready URLs)
+  aws/ec2.ts                  useEc2Client — proxy-bound EC2 client. Import only from
+                              EC2-route hooks so the @aws-sdk/client-ec2 chunk stays
+                              off the global first-load.
   floci/
     config.ts                 endpoint/region defaults, localStorage keys, proxy + health paths, AWS regions
     health.ts                 axios probe of /_localstack/health with latency measurement
@@ -89,8 +104,25 @@ lib/
     use-queues.ts             ListQueues + parallel GetQueueAttributes(All), DLQ inversion
     use-messages.ts           send / receive (peek + reserve) / delete /
                               changeVisibility / StartMessageMoveTask
-    use-recents.ts            shared recents store (pub-sub) for the command palette
+    use-vpcs.ts               DescribeVpcs + per-VPC subnet count, CreateVpc /
+                              DeleteVpc / CreateDefaultVpc mutations
+    use-vpc-detail.ts         DescribeVpcs + DescribeSubnets filtered by vpc-id
+    use-security-groups.ts    DescribeSecurityGroups list + Create / Delete mutations
+    use-security-group-detail.ts  by-id detail + flattened SgRule[] (one row per
+                              IpRanges / Ipv6Ranges / UserIdGroupPairs / PrefixListIds
+                              entry); formatPortRange / formatProtocol helpers
+    use-sg-rules.ts           AuthorizeSecurityGroup{Ingress,Egress} +
+                              RevokeSecurityGroup{Ingress,Egress} mutations. permissionForRule()
+                              builds a single-source IpPermission so Revoke* removes
+                              exactly one rule out of a wider permission window.
+    use-used-by-instances.ts  DescribeInstances filtered by instance.group-id.
+                              retry:false; failure → empty list (no toast — "no
+                              data to show" rule per the SG plan).
+    use-recents.ts            shared recents store (pub-sub) for the command palette.
+                              ResourceKind = "bucket" | "queue" | "vpc" | "sg".
   errors.ts                   mapError() + toastError() — Floci-quirk-aware error mapping
+                              (S3/SQS + EC2: InvalidVpcID.NotFound, InvalidGroup.*,
+                              InvalidPermission.*, DependencyViolation)
 tests/                        pure-function suite (npm test)
   rewriteUrl.test.ts          host-swap including https + port-drop edge cases
   snippets.test.ts            registry shape + endpoint/region propagation + FIFO branching
@@ -100,8 +132,12 @@ docker-compose.yml            Floci + Floci UI stack
 .dockerignore                 trims tests / design-handoff / .next / node_modules
 vitest.config.ts              happy-dom env, @/ alias, coverage via v8
 design_handoff_floci_ui/      locked design reference — read its README.md first
-scripts/                      seed-buckets.mjs / seed-objects.mjs / seed-queues.mjs +
-                              smoke-multipart-s3.mjs
+scripts/                      seed-buckets.mjs / seed-objects.mjs / seed-queues.mjs /
+                              seed-networking.mjs + smoke-multipart-s3.mjs
+                              (seed.sh wraps them, probes /_localstack/health first;
+                              networking seed creates the default VPC + 1 custom VPC
+                              and 4 SGs with realistic rule sets — does NOT seed EC2
+                              instances; that's the EC2 branch's surface)
 FLOCI_QUIRKS.md               Floci-vs-AWS divergence log (live — add a row when you find one)
 IDEAS.md                      out-of-scope ideas table
 ```

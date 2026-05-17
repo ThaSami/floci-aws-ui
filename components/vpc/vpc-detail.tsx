@@ -9,6 +9,7 @@ import {
   Info,
   Network,
   RefreshCw,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,16 +18,18 @@ import { useVpcDetail } from "@/lib/hooks/use-vpc-detail";
 import { useVpcs } from "@/lib/hooks/use-vpcs";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { DeleteVpcDialog } from "@/components/vpc/delete-vpc-dialog";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { pushRecent } from "@/lib/hooks/use-recents";
 import { mapError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
 export function VpcDetail({ vpcId }: { vpcId: string }) {
   const router = useRouter();
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useVpcDetail(vpcId);
   const { data: allVpcs } = useVpcs();
   const [deleting, setDeleting] = useState(false);
+  const [snippetOpen, setSnippetOpen] = useState(false);
 
   useEffect(() => {
     if (data) pushRecent("vpc", data.id, data.name);
@@ -78,6 +81,10 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
+            <Terminal className="size-3.5" />
+            SDK snippet
+          </Button>
           <Button
             variant="ghost"
             disabled={!row || row.isDefault}
@@ -110,6 +117,18 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
         onOpenChange={(open) => {
           if (!open) setDeleting(false);
           if (!open) router.push("/vpc");
+        }}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["vpc-list", "vpc-create"]}
+        defaultTopicId="vpc-list"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          vpcId: data?.id,
+          cidr: data?.cidr,
         }}
       />
     </>

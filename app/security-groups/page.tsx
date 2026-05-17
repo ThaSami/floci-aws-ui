@@ -10,6 +10,7 @@ import { SgTable } from "@/components/security-groups/sg-table";
 import { SgDetail } from "@/components/security-groups/sg-detail";
 import { CreateSgDialog } from "@/components/security-groups/create-sg-dialog";
 import { DeleteSgDialog } from "@/components/security-groups/delete-sg-dialog";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import {
   useSecurityGroups,
   type SgRow,
@@ -37,14 +38,17 @@ function SgListView() {
   const router = useRouter();
   const search = useSearchParams();
   const action = search.get("action");
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } =
     useSecurityGroups();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<SgRow | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
+  const [snippetGroup, setSnippetGroup] = useState<SgRow | null>(null);
 
   useEffect(() => {
     if (action === "create") setCreating(true);
+    if (action === "snippet") setSnippetOpen(true);
     if (action) {
       const next = new URLSearchParams(search.toString());
       next.delete("action");
@@ -89,7 +93,7 @@ function SgListView() {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
-          <Button variant="ghost" disabled>
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -117,13 +121,37 @@ function SgListView() {
           cliCommand={cli}
         />
       ) : (
-        <SgTable groups={groups} onDelete={(g) => setDeleting(g)} />
+        <SgTable
+          groups={groups}
+          onDelete={(g) => setDeleting(g)}
+          onSnippet={(g) => setSnippetGroup(g)}
+        />
       )}
 
       <CreateSgDialog open={creating} onOpenChange={setCreating} />
       <DeleteSgDialog
         group={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["sg-list", "sg-authorize-ingress"]}
+        defaultTopicId="sg-list"
+        context={{ endpoint: displayEndpoint, region }}
+      />
+      <SdkSnippetDialog
+        open={snippetGroup !== null}
+        onOpenChange={(open) => !open && setSnippetGroup(null)}
+        topicIds={["sg-authorize-ingress", "sg-list"]}
+        defaultTopicId="sg-authorize-ingress"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          sgId: snippetGroup?.id,
+          sgName: snippetGroup?.name,
+          vpcId: snippetGroup?.vpcId,
+        }}
       />
     </>
   );

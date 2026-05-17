@@ -15,6 +15,7 @@ import {
   useVpcs,
   type VpcRow,
 } from "@/lib/hooks/use-vpcs";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError, toastError } from "@/lib/errors";
 import { toast } from "sonner";
@@ -39,14 +40,17 @@ function VpcListView() {
   const router = useRouter();
   const search = useSearchParams();
   const action = search.get("action");
-  const { displayEndpoint } = useEndpoint();
+  const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useVpcs();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<VpcRow | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
+  const [snippetVpc, setSnippetVpc] = useState<VpcRow | null>(null);
   const provision = useCreateDefaultVpc();
 
   useEffect(() => {
     if (action === "create") setCreating(true);
+    if (action === "snippet") setSnippetOpen(true);
     if (action) {
       const next = new URLSearchParams(search.toString());
       next.delete("action");
@@ -99,7 +103,7 @@ function VpcListView() {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
-          <Button variant="ghost" disabled>
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
@@ -131,13 +135,36 @@ function VpcListView() {
           cliCommand={`${defaultCli}\n${createCli}`}
         />
       ) : (
-        <VpcTable vpcs={vpcs} onDelete={(v) => setDeleting(v)} />
+        <VpcTable
+          vpcs={vpcs}
+          onDelete={(v) => setDeleting(v)}
+          onSnippet={(v) => setSnippetVpc(v)}
+        />
       )}
 
       <CreateVpcDialog open={creating} onOpenChange={setCreating} />
       <DeleteVpcDialog
         vpc={deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["vpc-list", "vpc-create"]}
+        defaultTopicId="vpc-list"
+        context={{ endpoint: displayEndpoint, region }}
+      />
+      <SdkSnippetDialog
+        open={snippetVpc !== null}
+        onOpenChange={(open) => !open && setSnippetVpc(null)}
+        topicIds={["vpc-create", "vpc-list"]}
+        defaultTopicId="vpc-create"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          vpcId: snippetVpc?.id,
+          cidr: snippetVpc?.cidr,
+        }}
       />
     </>
   );

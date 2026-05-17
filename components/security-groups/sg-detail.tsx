@@ -10,6 +10,7 @@ import {
   Network,
   RefreshCw,
   Shield,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,10 @@ import { useRevokeRule } from "@/lib/hooks/use-sg-rules";
 import { SgRuleTable } from "@/components/security-groups/sg-rule-table";
 import { AddRuleDialog } from "@/components/security-groups/add-rule-dialog";
 import { DeleteSgDialog } from "@/components/security-groups/delete-sg-dialog";
+import { UsedByPanel } from "@/components/security-groups/used-by-panel";
+import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { pushRecent } from "@/lib/hooks/use-recents";
+import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError, toastError } from "@/lib/errors";
 import { toast } from "sonner";
 
@@ -34,8 +38,10 @@ export function SgDetail({ sgId }: { sgId: string }) {
     useSecurityGroupDetail(sgId);
   const { data: allGroups } = useSecurityGroups();
   const { mutate: revoke } = useRevokeRule();
+  const { displayEndpoint, region } = useEndpoint();
   const [addRuleDir, setAddRuleDir] = useState<RuleDirection | null>(null);
   const [deleteRow, setDeleteRow] = useState<SgRow | null>(null);
+  const [snippetOpen, setSnippetOpen] = useState(false);
 
   useEffect(() => {
     if (data) pushRecent("sg", data.id, data.name);
@@ -111,6 +117,10 @@ export function SgDetail({ sgId }: { sgId: string }) {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
+          <Button variant="ghost" onClick={() => setSnippetOpen(true)}>
+            <Terminal className="size-3.5" />
+            SDK snippet
+          </Button>
           <Button
             variant="ghost"
             disabled={!rowForDelete || isProtected}
@@ -143,6 +153,7 @@ export function SgDetail({ sgId }: { sgId: string }) {
             onAddRule={() => setAddRuleDir("outbound")}
             onRevoke={onRevoke}
           />
+          <UsedByPanel sgId={data.id} />
           {Object.keys(data.tags).length > 0 && (
             <section>
               <div className="mb-2.5 flex items-baseline gap-2">
@@ -185,6 +196,19 @@ export function SgDetail({ sgId }: { sgId: string }) {
           if (!open) setDeleteRow(null);
         }}
         onDeleted={() => router.push("/security-groups")}
+      />
+      <SdkSnippetDialog
+        open={snippetOpen}
+        onOpenChange={setSnippetOpen}
+        topicIds={["sg-authorize-ingress", "sg-list"]}
+        defaultTopicId="sg-authorize-ingress"
+        context={{
+          endpoint: displayEndpoint,
+          region,
+          sgId: data?.id,
+          sgName: data?.name,
+          vpcId: data?.vpcId,
+        }}
       />
     </>
   );

@@ -31,12 +31,20 @@ export interface SnippetContext {
   queueName?: string;
   /** SQS — true for FIFO queues. */
   fifo?: boolean;
+  /** EC2 — VPC id (vpc-…) for VPC-scoped snippets. */
+  vpcId?: string;
+  /** EC2 — security group id (sg-…) for SG snippets. */
+  sgId?: string;
+  /** EC2 — security group name, useful in CLI examples. */
+  sgName?: string;
+  /** EC2 — CIDR block for create-vpc / authorize-ingress examples. */
+  cidr?: string;
 }
 
 export interface SnippetTopic {
   id: string;
   /** Group key used for ordering / labelling in the picker. */
-  group: "S3" | "SQS";
+  group: "S3" | "SQS" | "EC2";
   /** Short title shown in the picker / tab strip. */
   label: string;
   /** One-liner explaining what the snippet does. */
