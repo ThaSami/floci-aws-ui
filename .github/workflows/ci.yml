@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, test, build]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        if: matrix.task == 'lint'
+        run: npm run lint
+
+      - name: Typecheck
+        if: matrix.task == 'typecheck'
+        run: npm run typecheck
+
+      - name: Test
+        if: matrix.task == 'test'
+        run: npm test
+
+      - name: Build (static export)
+        if: matrix.task == 'build'
+        env:
+          # Production build path — produces ./out
+          NODE_ENV: production
+        run: npm run build
