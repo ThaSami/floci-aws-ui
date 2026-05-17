@@ -39,6 +39,10 @@ export interface SnippetContext {
   sgName?: string;
   /** EC2 — CIDR block for create-vpc / authorize-ingress examples. */
   cidr?: string;
+  /** EC2 — availability zone for create-subnet examples. */
+  availabilityZone?: string;
+  /** EC2 — subnet CIDR for create-subnet examples (distinct from parent VPC `cidr`). */
+  subnetCidr?: string;
 }
 
 export interface SnippetTopic {

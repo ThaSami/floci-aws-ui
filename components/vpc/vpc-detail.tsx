@@ -8,16 +8,27 @@ import {
   ChevronLeft,
   Info,
   Network,
+  Plus,
   RefreshCw,
   Terminal,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useVpcDetail } from "@/lib/hooks/use-vpc-detail";
 import { useVpcs } from "@/lib/hooks/use-vpcs";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { DeleteVpcDialog } from "@/components/vpc/delete-vpc-dialog";
+import { CreateSubnetDialog } from "@/components/vpc/create-subnet-dialog";
+import {
+  DeleteSubnetDialog,
+  type DeleteSubnetTarget,
+} from "@/components/vpc/delete-subnet-dialog";
 import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { pushRecent } from "@/lib/hooks/use-recents";
 import { mapError } from "@/lib/errors";
@@ -30,6 +41,8 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
   const { data: allVpcs } = useVpcs();
   const [deleting, setDeleting] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
+  const [creatingSubnet, setCreatingSubnet] = useState(false);
+  const [deletingSubnet, setDeletingSubnet] = useState<DeleteSubnetTarget | null>(null);
 
   useEffect(() => {
     if (data) pushRecent("vpc", data.id, data.name);
@@ -106,7 +119,19 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
       ) : (
         <div className="flex flex-col gap-5">
           <Overview detail={data} />
-          <SubnetsTable subnets={data.subnets} />
+          <SubnetsTable
+            vpcId={data.id}
+            subnets={data.subnets}
+            onAdd={() => setCreatingSubnet(true)}
+            onDelete={(s) =>
+              setDeletingSubnet({
+                id: s.id,
+                cidr: s.cidr,
+                vpcId: data.id,
+                name: s.name,
+              })
+            }
+          />
           <TagsSection tags={data.tags} />
           <FlociInternalsStrip />
         </div>
@@ -119,16 +144,30 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
           if (!open) router.push("/vpc");
         }}
       />
+      {data && (
+        <CreateSubnetDialog
+          open={creatingSubnet}
+          onOpenChange={setCreatingSubnet}
+          vpcId={data.id}
+          parentCidr={data.cidr}
+          existingSubnetCidrs={data.subnets.map((s) => s.cidr)}
+        />
+      )}
+      <DeleteSubnetDialog
+        subnet={deletingSubnet}
+        onOpenChange={(open) => !open && setDeletingSubnet(null)}
+      />
       <SdkSnippetDialog
         open={snippetOpen}
         onOpenChange={setSnippetOpen}
-        topicIds={["vpc-list", "vpc-create"]}
+        topicIds={["vpc-list", "vpc-create", "subnet-create"]}
         defaultTopicId="vpc-list"
         context={{
           endpoint: displayEndpoint,
           region,
           vpcId: data?.id,
           cidr: data?.cidr,
+          availabilityZone: data?.subnets[0]?.availabilityZone,
         }}
       />
     </>
@@ -187,48 +226,64 @@ function Overview({ detail }: { detail: NonNullable<ReturnType<typeof useVpcDeta
 }
 
 function SubnetsTable({
+  vpcId,
   subnets,
+  onAdd,
+  onDelete,
 }: {
+  vpcId: string;
   subnets: NonNullable<ReturnType<typeof useVpcDetail>["data"]>["subnets"];
+  onAdd: () => void;
+  onDelete: (
+    s: NonNullable<ReturnType<typeof useVpcDetail>["data"]>["subnets"][number],
+  ) => void;
 }) {
   return (
     <section>
-      <SectionHeader title="Subnets" count={subnets.length} />
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--text)]">
+            Subnets
+          </h2>
+          <span className="text-[11.5px] text-[color:var(--text-muted)] tabular-nums">
+            {subnets.length}
+          </span>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onAdd}>
+          <Plus className="size-3.5" />
+          Create subnet
+        </Button>
+      </div>
       <div className="overflow-hidden rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
         {subnets.length === 0 ? (
           <div className="px-[var(--row-pad-x)] py-8 text-center text-[13px] text-[color:var(--text-muted)]">
-            No subnets in this VPC yet. Create them with{" "}
-            <span className="font-mono text-[color:var(--text-1)]">aws ec2 create-subnet</span>.
-            <span className="ml-1 text-[color:var(--text-faint)]">
-              (Subnet create/delete from the UI lands in v0.3.)
-            </span>
+            No subnets in this VPC yet.{" "}
+            <button
+              type="button"
+              onClick={onAdd}
+              className="text-[color:var(--accent-text)] hover:underline"
+            >
+              Create your first subnet
+            </button>{" "}
+            inside <span className="font-mono text-[color:var(--text-1)]">{vpcId}</span>.
           </div>
         ) : (
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
-                  Subnet ID
-                </th>
-                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
-                  AZ
-                </th>
-                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
-                  CIDR
-                </th>
-                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-right text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
-                  Free IPs
-                </th>
-                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
-                  Public IP
-                </th>
+                <Th>Subnet ID</Th>
+                <Th>AZ</Th>
+                <Th>CIDR</Th>
+                <Th align="right">Free IPs</Th>
+                <Th>Public IP</Th>
+                <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)]" />
               </tr>
             </thead>
             <tbody>
               {subnets.map((s) => (
                 <tr
                   key={s.id}
-                  className="border-b border-[color:var(--border-soft)] transition-colors last:border-b-0 hover:bg-[color:var(--surface-2)]"
+                  className="group/row border-b border-[color:var(--border-soft)] transition-colors last:border-b-0 hover:bg-[color:var(--surface-2)]"
                   style={{ height: "var(--row-h)" }}
                 >
                   <td className="px-[var(--row-pad-x)] font-mono text-[12.5px] text-[color:var(--text)]">
@@ -251,6 +306,26 @@ function SubnetsTable({
                   <td className="px-[var(--row-pad-x)] text-[12.5px] text-[color:var(--text-muted)]">
                     {s.mapPublicIpOnLaunch ? "Auto-assign" : "Off"}
                   </td>
+                  <td className="px-2.5 text-right">
+                    <span className="inline-flex translate-x-1 items-center opacity-0 transition-all group-hover/row:translate-x-0 group-hover/row:opacity-100">
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Delete subnet"
+                              onClick={() => onDelete(s)}
+                              className="text-[color:var(--err)]"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          }
+                        />
+                        <TooltipContent side="top">Delete subnet</TooltipContent>
+                      </Tooltip>
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -258,6 +333,25 @@ function SubnetsTable({
         )}
       </div>
     </section>
+  );
+}
+
+function Th({
+  children,
+  align = "left",
+}: {
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
+  return (
+    <th
+      className={cn(
+        "border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]",
+        align === "right" ? "text-right" : "text-left",
+      )}
+    >
+      {children}
+    </th>
   );
 }
 

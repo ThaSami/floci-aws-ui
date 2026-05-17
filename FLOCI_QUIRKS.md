@@ -162,3 +162,23 @@ two CTAs: "Provision default VPC" (calls `CreateDefaultVpc`) and "Create
 custom VPC" (opens the create dialog). Both CLI invocations show under the
 empty state verbatim. We never auto-call `CreateDefaultVpc` on a GET-style
 list render — keeps the "GET = safe" mental model honest.
+
+## Subnet creation is API metadata only
+
+**What real AWS does:** `CreateSubnet` carves AZ-pinned address space inside
+a VPC and the AZ pinning is enforced — instances launched into a subnet end
+up on hardware in that AZ, with the subnet's CIDR for their primary ENI.
+
+**What Floci does:** Stores the subnet object — `SubnetId`, `CidrBlock`,
+`AvailabilityZone`, `MapPublicIpOnLaunch`, tags — and returns it faithfully
+via `DescribeSubnets`. Does **not** create a real network namespace, does
+not enforce the CIDR, and Docker containers ignore the AZ field entirely.
+
+**How Floci UI handles it:**
+[`components/vpc/create-subnet-dialog.tsx`](./components/vpc/create-subnet-dialog.tsx)
+performs CIDR-within-CIDR + overlap validation client-side
+([`lib/floci/cidr.ts`](./lib/floci/cidr.ts), unit-tested in
+`tests/cidr.test.ts`) so the API call doesn't fail noisily, and matches
+AWS's /16…/28 prefix range. The VPC detail's "Floci internals" strip
+already calls out that subnets are metadata-only — the create dialog
+inherits that framing without repeating it.

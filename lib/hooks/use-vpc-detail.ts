@@ -1,11 +1,15 @@
 "use client";
 
 import {
+  CreateSubnetCommand,
+  DeleteSubnetCommand,
+  DescribeAvailabilityZonesCommand,
   DescribeSubnetsCommand,
   DescribeVpcsCommand,
+  ModifySubnetAttributeCommand,
   type Tag,
 } from "@aws-sdk/client-ec2";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEc2Client } from "@/lib/aws/ec2";
 
 export interface VpcDetail {
@@ -85,3 +89,94 @@ export function useVpcDetail(vpcId: string) {
     staleTime: 30_000,
   });
 }
+
+export function useAvailabilityZones() {
+  const ec2 = useEc2Client();
+  return useQuery({
+    queryKey: ["ec2", "azs"] as const,
+    queryFn: async ({ signal }): Promise<string[]> => {
+      const res = await ec2.send(
+        new DescribeAvailabilityZonesCommand({}),
+        { abortSignal: signal },
+      );
+      const names = (res.AvailabilityZones ?? [])
+        .map((z) => z.ZoneName ?? "")
+        .filter(Boolean);
+      names.sort();
+      return names;
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface CreateSubnetInput {
+  vpcId: string;
+  cidr: string;
+  availabilityZone: string;
+  name?: string;
+  mapPublicIpOnLaunch?: boolean;
+}
+
+export function useCreateSubnet() {
+  const ec2 = useEc2Client();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateSubnetInput) => {
+      const res = await ec2.send(
+        new CreateSubnetCommand({
+          VpcId: input.vpcId,
+          CidrBlock: input.cidr,
+          AvailabilityZone: input.availabilityZone,
+          ...(input.name
+            ? {
+                TagSpecifications: [
+                  {
+                    ResourceType: "subnet",
+                    Tags: [{ Key: "Name", Value: input.name }],
+                  },
+                ],
+              }
+            : {}),
+        }),
+      );
+      const subnetId = res.Subnet?.SubnetId ?? "";
+      if (subnetId && input.mapPublicIpOnLaunch) {
+        // CreateSubnet doesn't accept MapPublicIpOnLaunch directly — flip it
+        // immediately after creation, mirroring how the AWS Console handles it.
+        await ec2.send(
+          new ModifySubnetAttributeCommand({
+            SubnetId: subnetId,
+            MapPublicIpOnLaunch: { Value: true },
+          }),
+        );
+      }
+      return { id: subnetId, vpcId: input.vpcId, cidr: input.cidr };
+    },
+    onSuccess: ({ vpcId }) => {
+      void qc.invalidateQueries({ queryKey: ["ec2", "vpc", vpcId] });
+      void qc.invalidateQueries({ queryKey: ["ec2", "vpcs"] });
+    },
+  });
+}
+
+export function useDeleteSubnet() {
+  const ec2 = useEc2Client();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      subnetId,
+      vpcId,
+    }: {
+      subnetId: string;
+      vpcId: string;
+    }) => {
+      await ec2.send(new DeleteSubnetCommand({ SubnetId: subnetId }));
+      return { subnetId, vpcId };
+    },
+    onSuccess: ({ vpcId }) => {
+      void qc.invalidateQueries({ queryKey: ["ec2", "vpc", vpcId] });
+      void qc.invalidateQueries({ queryKey: ["ec2", "vpcs"] });
+    },
+  });
+}
+

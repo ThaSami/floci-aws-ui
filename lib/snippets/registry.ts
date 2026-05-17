@@ -8,6 +8,9 @@ const queueName = (ctx: SnippetContext) => ctx.queueName ?? "my-queue";
 const queueUrl = (ctx: SnippetContext) =>
   ctx.queueUrl ?? `${ctx.endpoint}/000000000000/${queueName(ctx)}`;
 const vpcCidr = (ctx: SnippetContext) => ctx.cidr ?? "10.0.0.0/16";
+const vpcIdOrPlaceholder = (ctx: SnippetContext) => ctx.vpcId ?? "vpc-xxxxxxxx";
+const subnetCidr = (ctx: SnippetContext) => ctx.subnetCidr ?? "10.0.1.0/24";
+const az = (ctx: SnippetContext) => ctx.availabilityZone ?? `${ctx.region}a`;
 const sgId = (ctx: SnippetContext) => ctx.sgId ?? "sg-xxxxxxxx";
 const sgName = (ctx: SnippetContext) => ctx.sgName ?? "my-sg";
 
@@ -573,6 +576,75 @@ System.out.println(id);
   },
 };
 
+const subnetCreate: SnippetTopic = {
+  id: "subnet-create",
+  group: "EC2",
+  label: "Create subnet",
+  description: "Carve address space inside an existing VPC and pin it to an AZ.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.create_subnet(
+    VpcId="${vpcIdOrPlaceholder(ctx)}",
+    CidrBlock="${subnetCidr(ctx)}",
+    AvailabilityZone="${az(ctx)}",
+)
+print(resp["Subnet"]["SubnetId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateSubnetCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new CreateSubnetCommand({
+  VpcId: "${vpcIdOrPlaceholder(ctx)}",
+  CidrBlock: "${subnetCidr(ctx)}",
+  AvailabilityZone: "${az(ctx)}",
+}));
+console.log(res.Subnet?.SubnetId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.CreateSubnetRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String id = ec2.createSubnet(CreateSubnetRequest.builder()
+        .vpcId("${vpcIdOrPlaceholder(ctx)}")
+        .cidrBlock("${subnetCidr(ctx)}")
+        .availabilityZone("${az(ctx)}")
+        .build())
+    .subnet()
+    .subnetId();
+System.out.println(id);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-subnet \\
+  --vpc-id ${vpcIdOrPlaceholder(ctx)} \\
+  --cidr-block ${subnetCidr(ctx)} \\
+  --availability-zone ${az(ctx)}`,
+  },
+};
+
 const sgList: SnippetTopic = {
   id: "sg-list",
   group: "EC2",
@@ -724,6 +796,7 @@ export const SNIPPET_TOPICS: SnippetTopic[] = [
   sqsReceiveMessage,
   vpcList,
   vpcCreate,
+  subnetCreate,
   sgList,
   sgAuthorizeIngress,
 ];

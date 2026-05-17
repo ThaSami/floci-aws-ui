@@ -140,7 +140,25 @@ export function mapError(err: unknown): FlociErrorView {
         title: "Resource is still in use",
         description: msg,
         hint:
-          "VPCs refuse to delete while subnets, security groups, or instances are attached. Remove dependents first.",
+          "VPCs refuse to delete while subnets, security groups, or instances are attached. Subnets refuse while in-use ENIs remain (running instances, NAT gateways, load balancers). Remove dependents first.",
+      };
+    }
+
+    if (code === "InvalidSubnet.Conflict") {
+      return {
+        title: "Subnet CIDR conflicts with an existing subnet",
+        description: msg,
+        hint:
+          "Two subnets in the same VPC can't overlap. Pick a non-overlapping range — the UI's CIDR field validates this before submit.",
+      };
+    }
+
+    if (code === "InvalidParameterValue") {
+      return {
+        title: "Invalid parameter",
+        description: msg,
+        hint:
+          "For subnets this usually means the CIDR isn't inside the parent VPC, the prefix is outside /16…/28, or the AZ doesn't exist in this region.",
       };
     }
 

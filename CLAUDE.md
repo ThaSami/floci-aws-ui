@@ -64,9 +64,10 @@ components/
   sqs/                        QueueTable, QueueDetail, CreateQueueDialog, DeleteQueueDialog,
                               PurgeQueueDialog, SendMessageForm, ReceivePanel, MessageCard,
                               QueueAttributes, RedriveDialog
-  vpc/                        VpcTable, VpcDetail, CreateVpcDialog, DeleteVpcDialog
-                              (subnets table is read-only inside VpcDetail; subnet write
-                              ops deferred to v0.3)
+  vpc/                        VpcTable, VpcDetail, CreateVpcDialog, DeleteVpcDialog,
+                              CreateSubnetDialog, DeleteSubnetDialog (subnets table
+                              inside VpcDetail is interactive: "Create subnet" top-right,
+                              per-row delete on hover)
   security-groups/            SgTable, SgDetail, SgRuleTable, AddRuleDialog,
                               CreateSgDialog, DeleteSgDialog, UsedByPanel
                               (rules render with .fci-proto pill + api-only badge —
@@ -80,9 +81,9 @@ lib/
   snippets/
     types.ts                  Language / SnippetContext / SnippetTopic shapes
                               (context includes vpcId / sgId / sgName / cidr for EC2 topics)
-    registry.ts               ten topics × four languages (boto3, JS v3, Java v2, CLI):
-                              S3 (3), SQS (3), EC2 (vpc-list, vpc-create, sg-list,
-                              sg-authorize-ingress)
+    registry.ts               eleven topics × four languages (boto3, JS v3, Java v2, CLI):
+                              S3 (3), SQS (3), EC2 (vpc-list, vpc-create, subnet-create,
+                              sg-list, sg-authorize-ingress)
   aws/clients.ts              useS3Client / useSqsClient (proxy-bound) +
                               useS3PresignClient (displayEndpoint-bound for paste-ready URLs)
   aws/ec2.ts                  useEc2Client — proxy-bound EC2 client. Import only from
@@ -92,6 +93,8 @@ lib/
     config.ts                 endpoint/region defaults, localStorage keys, proxy + health paths, AWS regions
     health.ts                 axios probe of /_localstack/health with latency measurement
     rewriteUrl.ts             pure host-swap for FLOCI_HOSTNAME-embedded URLs (unit-tested)
+    cidr.ts                   IPv4 CIDR helpers (parseIpv4Cidr, cidrContains, cidrsOverlap,
+                              validateSubnetCidr) — pure, unit-tested in tests/cidr.test.ts
   hooks/
     use-connection-status.ts  TanStack Query 5s poll of /_floci/health
     use-votes.ts              localStorage-backed shared vote store with pub-sub
@@ -106,7 +109,10 @@ lib/
                               changeVisibility / StartMessageMoveTask
     use-vpcs.ts               DescribeVpcs + per-VPC subnet count, CreateVpc /
                               DeleteVpc / CreateDefaultVpc mutations
-    use-vpc-detail.ts         DescribeVpcs + DescribeSubnets filtered by vpc-id
+    use-vpc-detail.ts         DescribeVpcs + DescribeSubnets filtered by vpc-id;
+                              useAvailabilityZones (DescribeAvailabilityZones, cached 5 min);
+                              useCreateSubnet (with optional ModifySubnetAttribute for
+                              MapPublicIpOnLaunch); useDeleteSubnet
     use-security-groups.ts    DescribeSecurityGroups list + Create / Delete mutations
     use-security-group-detail.ts  by-id detail + flattened SgRule[] (one row per
                               IpRanges / Ipv6Ranges / UserIdGroupPairs / PrefixListIds
@@ -127,6 +133,8 @@ tests/                        pure-function suite (npm test)
   rewriteUrl.test.ts          host-swap including https + port-drop edge cases
   snippets.test.ts            registry shape + endpoint/region propagation + FIFO branching
   services.test.ts            metadata table integrity (unique slugs, valid groups, CLI shape)
+  cidr.test.ts                IPv4 CIDR parsing, containment, overlap + subnet CIDR
+                              validation against parent VPC + existing subnets
 docker/                       Dockerfile + nginx.conf.template + entrypoint.sh
 docker-compose.yml            Floci + Floci UI stack
 .dockerignore                 trims tests / design-handoff / .next / node_modules
