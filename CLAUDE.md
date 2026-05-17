@@ -29,6 +29,10 @@ require flagging.
   non-AWS HTTP client (Floci health, GitHub stars, etc.).
 - **Sonner** for toasts. **Zod** for parsing/validation. **Lucide React 1.x**
   for icons.
+- **Vitest 4** + **happy-dom 20** + **@vitest/coverage-v8** for the
+  pure-function test suite. `npm test`, `npm run test:watch`,
+  `npm run test:coverage`. Tests live in `tests/` and import via the
+  `@/` alias (mirrored in `vitest.config.ts`).
 
 Anything not on this list gets flagged in the PR before npm install.
 
@@ -39,32 +43,67 @@ Anything not on this list gets flagged in the PR before npm install.
 ```
 app/
   layout.tsx                  root shell — ThemeProvider > EndpointProvider > QueryProvider > AppShell
+                              also pulls in /_floci/config.js (runtime endpoint injection)
   page.tsx                    dashboard
-  s3/page.tsx                 S3 surface (placeholder until Phase 3)
-  sqs/page.tsx                SQS surface (placeholder until Phase 4)
+  s3/page.tsx                 list/detail branches on ?bucket=; ?action=create | snippet
+  sqs/page.tsx                list/detail branches on ?queue=; ?action=create | snippet
   services/[slug]/page.tsx    coming-soon catch-all — generateStaticParams over lib/services.ts
   error.tsx                   root error boundary, surfaces mapError() output
 components/
-  shell/                      AppShell, Sidebar, TopBar, Breadcrumb, ConnectionStatus, CommandPalette, ThemeToggle, ServiceIcon
-  common/                     EmptyState, ComingSoonService
+  shell/                      AppShell, Sidebar, TopBar (with themed region picker),
+                              Breadcrumb, ConnectionStatus, CommandPalette (real recents),
+                              ThemeToggle, ServiceIcon
+  common/                     EmptyState, ComingSoonService, SdkSnippetDialog
   dashboard/                  Sparkline
   ui/                         shadcn primitives (don't edit; re-add via shadcn add)
-  endpoint-provider.tsx       endpoint/region context + localStorage persistence
+  s3/                         BucketTable, BucketDetail, CreateBucketDialog, DeleteBucketDialog,
+                              BucketStatsStrip, ObjectTable, ObjectDetailSheet, ObjectPreview,
+                              PathBreadcrumb, UploadZone, UploadProgress, PresignedUrlDialog
+  sqs/                        QueueTable, QueueDetail, CreateQueueDialog, DeleteQueueDialog,
+                              PurgeQueueDialog, SendMessageForm, ReceivePanel, MessageCard,
+                              QueueAttributes, RedriveDialog
+  endpoint-provider.tsx       endpoint/region context + localStorage persistence +
+                              window.__FLOCI_CONFIG__ runtime injection fallback
   query-provider.tsx          TanStack Query client with floci-aware retry defaults
   theme-provider.tsx          next-themes wrapper (class-based, defaults to system)
 lib/
   services.ts                 canonical 40-service metadata (slug, name, group, description, cliExample, active)
-  aws/clients.ts              useS3Client / useSqsClient — memoized AWS SDK clients
+  snippets/
+    types.ts                  Language / SnippetContext / SnippetTopic shapes
+    registry.ts               six topics × four languages (boto3, JS v3, Java v2, CLI)
+  aws/clients.ts              useS3Client / useSqsClient (proxy-bound) +
+                              useS3PresignClient (displayEndpoint-bound for paste-ready URLs)
   floci/
     config.ts                 endpoint/region defaults, localStorage keys, proxy + health paths, AWS regions
     health.ts                 axios probe of /_localstack/health with latency measurement
-    rewriteUrl.ts             pure host-swap for FLOCI_HOSTNAME-embedded URLs (Phase 5 unit-test target)
+    rewriteUrl.ts             pure host-swap for FLOCI_HOSTNAME-embedded URLs (unit-tested)
   hooks/
     use-connection-status.ts  TanStack Query 5s poll of /_floci/health
     use-votes.ts              localStorage-backed shared vote store with pub-sub
+    use-buckets.ts            ListBuckets + per-bucket region resolution
+    use-bucket-stats.ts       object count + total size for a bucket
+    use-objects.ts            ListObjectsV2 paginator with prefix navigation
+    use-object-detail.ts      HeadObject metadata for the detail sheet
+    use-uploads.ts            multipart upload queue (lib-storage) with per-item progress
+    use-presigned-url.ts      memoized presign generator (keyed on the client)
+    use-queues.ts             ListQueues + parallel GetQueueAttributes(All), DLQ inversion
+    use-messages.ts           send / receive (peek + reserve) / delete /
+                              changeVisibility / StartMessageMoveTask
+    use-recents.ts            shared recents store (pub-sub) for the command palette
   errors.ts                   mapError() + toastError() — Floci-quirk-aware error mapping
+tests/                        pure-function suite (npm test)
+  rewriteUrl.test.ts          host-swap including https + port-drop edge cases
+  snippets.test.ts            registry shape + endpoint/region propagation + FIFO branching
+  services.test.ts            metadata table integrity (unique slugs, valid groups, CLI shape)
+docker/                       Dockerfile + nginx.conf.template + entrypoint.sh
+docker-compose.yml            Floci + Floci UI stack
+.dockerignore                 trims tests / design-handoff / .next / node_modules
+vitest.config.ts              happy-dom env, @/ alias, coverage via v8
 design_handoff_floci_ui/      locked design reference — read its README.md first
-scripts/                      one-off scripts (e.g. smoke tests)
+scripts/                      seed-buckets.mjs / seed-objects.mjs / seed-queues.mjs +
+                              smoke-multipart-s3.mjs
+FLOCI_QUIRKS.md               Floci-vs-AWS divergence log (live — add a row when you find one)
+IDEAS.md                      out-of-scope ideas table
 ```
 
 ---
@@ -76,8 +115,9 @@ scripts/                      one-off scripts (e.g. smoke tests)
 2. **Conventional commits.** `feat: …`, `fix: …`, `chore: …`, scoped where it
    helps (`feat(s3): …`). Semantic-release-ready.
 3. **Floci ≠ AWS.** Any Floci-vs-AWS divergence gets a row in
-   `FLOCI_QUIRKS.md` (created in Phase 6) — don't paper over it silently.
-4. **Out-of-scope ideas → `IDEAS.md`** (created in Phase 6), not code.
+   `FLOCI_QUIRKS.md` — don't paper over it silently. Six divergences are
+   already documented; new ones land next to them.
+4. **Out-of-scope ideas → `IDEAS.md`**, not code.
 5. **shadcn primitives first.** Build the smallest custom layer on top before
    reaching for a new dependency.
 6. **Flag every new dep.** That includes sub-packages of locked SDKs.
@@ -159,13 +199,17 @@ Compact `tighter` (36 px) and `comfy` (52 px) variants exist as
 ['s3', 'bucket-region', bucket]
 ['s3', 'objects', bucket, prefix]
 ['s3', 'object-head', bucket, key]
+['s3', 'stats', bucket]
 ['sqs', 'queues']
-['sqs', 'queue-attrs', queueUrl]
-['sqs', 'peek', queueUrl]
 ```
 
-Tab-blur **doesn't** refetch (`refetchOnWindowFocus: false`). SQS depth
-queries set `refetchInterval: 5000`; everything else stays event-driven.
+SQS message ops (send / receive / delete / changeVisibility /
+StartMessageMoveTask) are mutations, not queries — they invalidate
+`['sqs', 'queues']` on success so the depth tickers update.
+
+Tab-blur **doesn't** refetch (`refetchOnWindowFocus: false`). The single
+queue-list query sets `refetchInterval: 5000` when auto-refresh is on;
+everything else stays event-driven.
 
 ### URLs returned by Floci
 
@@ -198,6 +242,46 @@ catch-all coming-soon page, and command palette pick them up automatically.
 **`displayEndpoint`** is what the user sees and what gets copy-pasted into
 SDK snippets. **`httpTarget`** is always the same-origin proxy in v0.1 —
 that's what the SDK actually targets.
+
+Default resolution order on mount:
+
+1. `localStorage` (user-saved overrides)
+2. `window.__FLOCI_CONFIG__` (injected by the bundled nginx via
+   `/_floci/config.js` — operator sets `FLOCI_DISPLAY_URL` /
+   `FLOCI_DEFAULT_REGION` at container start)
+3. Built-in defaults (`DEFAULT_ENDPOINT`, `DEFAULT_REGION` from `lib/floci/config.ts`)
+
+`app/layout.tsx` includes `<script src="/_floci/config.js" async />` in
+`<head>`. Static hosts that don't serve the file 404 silently — the SPA
+just falls through to step 3.
+
+### SDK snippet dialog
+
+When adding a button that should show user-facing SDK code, reach for
+`SdkSnippetDialog` from `components/common/sdk-snippet-dialog.tsx`:
+
+```tsx
+const [snippetOpen, setSnippetOpen] = useState(false);
+…
+<SdkSnippetDialog
+  open={snippetOpen}
+  onOpenChange={setSnippetOpen}
+  topicIds={["s3-list-objects", "s3-put-object"]}
+  defaultTopicId="s3-list-objects"
+  context={{ endpoint: displayEndpoint, region, bucket, prefix }}
+/>
+```
+
+Add new topics to `lib/snippets/registry.ts` — every topic must render
+all four languages (boto3 / js-v3 / java-v2 / cli). The `snippets.test.ts`
+suite enforces that.
+
+### Recents (command palette)
+
+`pushRecent(kind, name, secondary?)` from `lib/hooks/use-recents.ts`. Call
+on mount of any resource-detail surface (already wired for bucket-detail
+and queue-detail). The palette reads via `useRecents()` and renders the
+most recent 6 with `relTime` labels.
 
 ---
 
@@ -247,3 +331,69 @@ docker run --rm -p 4566:4566 floci/floci:latest
 | Script | Purpose |
 |---|---|
 | `npm run smoke:multipart` | Phase 3a — verify `@aws-sdk/lib-storage` multipart upload completes against Floci before any upload UI gets built. Anything broken goes to `FLOCI_QUIRKS.md`. |
+| `npm run seed:buckets` | Seed 6 buckets across mixed regions. |
+| `npm run seed:objects` | Seed ~70 objects across the seeded buckets — mix of types, sizes, depths. |
+| `npm run seed:queues` | Seed 7 queues including a Standard+FIFO pair with redrive policy and one queue with a 60-message backlog (to exercise the depth flash). |
+
+---
+
+## Tests
+
+`npm test` runs vitest against `tests/**/*.test.ts`. The suite is
+deliberately pure-function — happy-dom is configured for components that
+might land later, but the locked agreement is "test what's hardest to
+verify by eye." Three current files:
+
+- `tests/rewriteUrl.test.ts` — host-swap including scheme upgrades and
+  port-drop edge cases. One real bug was caught here (port preservation
+  on `URL.host` setter) and lives on as a regression test.
+- `tests/snippets.test.ts` — registry shape, endpoint/region propagation
+  through every topic × language combination, FIFO branching.
+- `tests/services.test.ts` — metadata table integrity (unique slugs,
+  valid groups, kebab-case, CLI shape).
+
+Adding a topic to `lib/snippets/registry.ts` automatically gets coverage
+from the propagation test — only add a topic-specific test when the
+topic does something unusual (e.g. conditional FIFO fields).
+
+`vitest.config.ts` pins:
+
+- `environment: "happy-dom"` (jsdom is heavier; we don't need its
+  precision yet)
+- `@/` alias mirrored from `tsconfig.json`
+- v8 coverage scoped to `lib/**` (excluding `lib/hooks/` since
+  those need a React render context that vitest's pure-function
+  setup doesn't carry)
+
+`tsconfig.json` pins `types: ["node"]` so vitest's transitive `@types/*`
+(chai, deep-eql, whatwg-mimetype, ws) don't bleed into the program. If
+you need types from a new auto-discovered package, add it to that array
+explicitly.
+
+---
+
+## Distribution
+
+`docker-compose.yml` ships the two-service stack: Floci + this UI.
+`docker compose up` puts the UI at `http://localhost:8080`. The image
+itself comes from `docker/Dockerfile`:
+
+- Stage 1: `node:20-alpine` builder runs `next build` (static export).
+- Stage 2: `nginx:1.27-alpine` runtime serves `out/` and proxies
+  `/_floci/aws/*` → `${FLOCI_ENDPOINT}/*`. `client_max_body_size 5G` and
+  `proxy_request_buffering off` so multipart S3 PUTs stream cleanly.
+- `docker/entrypoint.sh` runs envsubst on the nginx template and writes
+  `/_floci/config.js` with `window.__FLOCI_CONFIG__`.
+
+Three env vars are the API surface (defaults in `docker/Dockerfile`):
+
+| Variable | What it sets |
+|---|---|
+| `FLOCI_ENDPOINT` | Internal address nginx proxies to (compose: `http://floci:4566`). |
+| `FLOCI_DISPLAY_URL` | What the UI shows in the top bar + SDK snippets. Should be reachable from the user's machine. |
+| `FLOCI_DEFAULT_REGION` | Initial `region` for the SDK clients. |
+
+Local image build:
+```
+docker build -t floci-ui:local -f docker/Dockerfile .
+```
