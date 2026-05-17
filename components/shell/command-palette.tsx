@@ -9,6 +9,7 @@ import {
   Moon,
   Plus,
   Send,
+  Server,
   Sparkles,
   Sun,
   Terminal,
@@ -40,6 +41,9 @@ function hrefFor(r: RecentResource): string {
     const qs = new URLSearchParams({ bucket: r.name });
     if (r.secondary) qs.set("prefix", r.secondary);
     return `/s3?${qs.toString()}`;
+  }
+  if (r.kind === "instance") {
+    return `/ec2?instance=${encodeURIComponent(r.name)}`;
   }
   return `/sqs?queue=${encodeURIComponent(r.name)}`;
 }
@@ -99,8 +103,13 @@ export function CommandPalette({
           <>
             <CommandGroup heading="Recent">
               {recentsView.map((r) => {
-                const Icon = r.kind === "bucket" ? HardDrive : MessageSquare;
-                const meta = `${r.kind === "bucket" ? "S3 bucket" : "SQS queue"} · ${relTime(r.visitedAt)}`;
+                const Icon =
+                  r.kind === "bucket"
+                    ? HardDrive
+                    : r.kind === "instance"
+                      ? Server
+                      : MessageSquare;
+                const meta = `${r.kind === "bucket" ? "S3 bucket" : r.kind === "instance" ? "EC2 instance" : "SQS queue"} · ${relTime(r.visitedAt)}`;
                 return (
                   <CommandItem
                     key={`${r.kind}:${r.name}`}
@@ -164,11 +173,19 @@ export function CommandPalette({
             </span>
           </CommandItem>
           <CommandItem
-            value="action sdk snippet sqs"
-            onSelect={() => go("/sqs?action=snippet")}
+            value="action launch instance"
+            onSelect={() => go("/ec2?action=create")}
+          >
+            <Plus className="size-4" />
+            <span>Launch instance</span>
+            <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">EC2</span>
+          </CommandItem>
+          <CommandItem
+            value="action sdk snippet ec2"
+            onSelect={() => go("/ec2?action=snippet")}
           >
             <Terminal className="size-4" />
-            <span>Get SQS SDK snippet</span>
+            <span>Get EC2 SDK snippet</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
               boto3 · JS · Java · CLI
             </span>
@@ -204,7 +221,9 @@ export function CommandPalette({
                     ? "/s3"
                     : s.slug === "sqs"
                       ? "/sqs"
-                      : `/services/${s.slug}`,
+                      : s.slug === "ec2"
+                        ? "/ec2"
+                        : `/services/${s.slug}`,
                 )
               }
             >

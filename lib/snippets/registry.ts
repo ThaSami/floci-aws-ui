@@ -8,6 +8,10 @@ const queueName = (ctx: SnippetContext) => ctx.queueName ?? "my-queue";
 const queueUrl = (ctx: SnippetContext) =>
   ctx.queueUrl ?? `${ctx.endpoint}/000000000000/${queueName(ctx)}`;
 
+const instanceId = (ctx: SnippetContext) => ctx.instanceId ?? "i-1234567890abcdef0";
+const amiId = (ctx: SnippetContext) => ctx.amiId ?? "ami-amazonlinux2023";
+const instanceType = (ctx: SnippetContext) => ctx.instanceType ?? "t2.micro";
+
 // --- S3 ---------------------------------------------------------------------
 
 const s3ListBuckets: SnippetTopic = {
@@ -458,6 +462,201 @@ for (Message m : msgs) {
   },
 };
 
+// --- EC2 --------------------------------------------------------------------
+
+const ec2RunInstances: SnippetTopic = {
+  id: "ec2-run-instances",
+  group: "EC2",
+  label: "Run instances",
+  description: "Launch a new EC2 instance backed by a Docker container.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.run_instances(
+    ImageId="${amiId(ctx)}",
+    InstanceType="${instanceType(ctx)}",
+    MinCount=1,
+    MaxCount=1,
+)
+print(resp["Instances"][0]["InstanceId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, RunInstancesCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new RunInstancesCommand({
+  ImageId: "${amiId(ctx)}",
+  InstanceType: "${instanceType(ctx)}",
+  MinCount: 1,
+  MaxCount: 1,
+}));
+console.log(res.Instances?.[0]?.InstanceId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.RunInstancesRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String id = ec2.runInstances(RunInstancesRequest.builder()
+        .imageId("${amiId(ctx)}")
+        .instanceType("${instanceType(ctx)}")
+        .minCount(1)
+        .maxCount(1)
+        .build())
+    .instances().get(0).instanceId();
+System.out.println(id);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 run-instances \\
+  --image-id ${amiId(ctx)} \\
+  --instance-type ${instanceType(ctx)} \\
+  --count 1`,
+  },
+};
+
+const ec2DescribeInstances: SnippetTopic = {
+  id: "ec2-describe-instances",
+  group: "EC2",
+  label: "Describe instances",
+  description: "List running and stopped instances.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.describe_instances()
+for r in resp.get("Reservations", []):
+    for inst in r.get("Instances", []):
+        print(inst["InstanceId"], inst["State"]["Name"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, DescribeInstancesCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new DescribeInstancesCommand({}));
+for (const r of res.Reservations ?? []) {
+  for (const inst of r.Instances ?? []) {
+    console.log(inst.InstanceId, inst.State?.Name);
+  }
+}
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.DescribeInstancesRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.describeInstances(DescribeInstancesRequest.builder().build())
+    .reservations()
+    .forEach(r -> r.instances().forEach(i ->
+        System.out.println(i.instanceId() + " " + i.state().name())));
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 describe-instances`,
+  },
+};
+
+const ec2TerminateInstances: SnippetTopic = {
+  id: "ec2-terminate-instances",
+  group: "EC2",
+  label: "Terminate instances",
+  description: "Shut down and remove one or more instances.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.terminate_instances(InstanceIds=["${instanceId(ctx)}"])
+for inst in resp.get("TerminatingInstances", []):
+    print(inst["InstanceId"], inst["CurrentState"]["Name"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, TerminateInstancesCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new TerminateInstancesCommand({
+  InstanceIds: ["${instanceId(ctx)}"],
+}));
+for (const inst of res.TerminatingInstances ?? []) {
+  console.log(inst.InstanceId, inst.CurrentState?.Name);
+}
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.TerminateInstancesRequest;
+
+import java.net.URI;
+import java.util.Collections;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.terminateInstances(TerminateInstancesRequest.builder()
+        .instanceIds("${instanceId(ctx)}")
+        .build())
+    .terminatingInstances()
+    .forEach(i -> System.out.println(i.instanceId() + " " + i.currentState().name()));
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 terminate-instances \\
+  --instance-ids ${instanceId(ctx)}`,
+  },
+};
+
 export const SNIPPET_TOPICS: SnippetTopic[] = [
   s3ListBuckets,
   s3ListObjects,
@@ -465,6 +664,9 @@ export const SNIPPET_TOPICS: SnippetTopic[] = [
   sqsCreateQueue,
   sqsSendMessage,
   sqsReceiveMessage,
+  ec2RunInstances,
+  ec2DescribeInstances,
+  ec2TerminateInstances,
 ];
 
 export function getSnippetTopic(id: string): SnippetTopic | undefined {

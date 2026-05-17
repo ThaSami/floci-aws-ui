@@ -11,12 +11,14 @@ import {
   MessageSquare,
   Plus,
   Send,
+  Server,
   Terminal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sparkline } from "@/components/dashboard/sparkline";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { useConnectionStatus } from "@/lib/hooks/use-connection-status";
+import { useInstanceCount } from "@/lib/hooks/use-instance-count";
 import { toast } from "sonner";
 
 const ACTIVITY_FEED: Array<{ method: string; path: string; ms: number }> = [
@@ -39,6 +41,7 @@ const QUICKSTART = "docker run -p 4566:4566 floci/floci:latest";
 export default function HomePage() {
   const { displayEndpoint } = useEndpoint();
   const { state, version, latencyMs } = useConnectionStatus();
+  const instanceCount = useInstanceCount();
   const [reqs, setReqs] = useState(4521);
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function HomePage() {
           <p className="mt-1 max-w-[60ch] text-[13.5px] text-[color:var(--text-muted)]">
             Your local AWS, running on{" "}
             <span className="font-mono text-[color:var(--text-1)]">{displayEndpoint}</span>.
-            Two services active, more on the way.
+            Three services active, more on the way.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -133,12 +136,12 @@ export default function HomePage() {
               href="/sqs"
             />
             <Tile
-              icon={<Archive className="size-3.5" />}
-              label="Objects"
-              value="48,217"
-              delta="+1.4k"
-              deltaTone="up"
-              sub="412 MB total"
+              icon={<Server className="size-3.5" />}
+              label="Instances"
+              value={String(instanceCount)}
+              delta="EC2"
+              sub="Docker-backed VMs"
+              href="/ec2"
             />
             <Tile
               icon={<Send className="size-3.5" />}
@@ -164,7 +167,7 @@ export default function HomePage() {
               Floci is an open-source AWS emulator you run locally — drop it into your dev loop,
               point your SDK at{" "}
               <span className="font-mono text-[color:var(--text-1)]">localhost:4566</span>, and
-              your code talks to a real-ish S3 and SQS. One Docker image, no cloud account, no
+              your code talks to a real-ish S3, SQS, and EC2. One Docker image, no cloud account, no
               bill.
             </p>
             <div className="relative rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--bg-sunken)] px-3 py-2.5 font-mono text-[12.5px] leading-[1.6] text-[color:var(--text)]">
@@ -203,11 +206,11 @@ export default function HomePage() {
                 href="/s3"
               />
               <SuggestedCard
-                icon={<Send className="size-[17px]" />}
-                title="Send a test message"
-                body="Spin up a queue, fire a message, peek the body — without leaving the laptop."
-                cta="Open SQS"
-                href="/sqs"
+                icon={<Server className="size-[17px]" />}
+                title="Launch an instance"
+                body="Spin up a real Docker container — pick an AMI, choose a type, and watch it boot."
+                cta="Open EC2"
+                href="/ec2"
               />
             </div>
           </section>

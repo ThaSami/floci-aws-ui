@@ -18,12 +18,16 @@
     "test:coverage": "vitest run --coverage",
     "smoke:multipart": "node scripts/smoke-multipart-s3.mjs",
     "clean:dev": "rm -rf .next node_modules/.cache",
+    "format": "prettier --write \"**/*.{js,mjs,ts,tsx,json,md,mdx,css,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs,ts,tsx,json,md,mdx,css,yaml,yml}\"",
     "seed": "bash scripts/seed.sh",
     "seed:buckets": "node scripts/seed-buckets.mjs",
     "seed:objects": "node scripts/seed-objects.mjs",
+    "seed:ec2": "node scripts/seed-ec2.mjs",
     "seed:queues": "node scripts/seed-queues.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-ec2": "^3.1048.0",
     "@aws-sdk/client-s3": "^3.1048.0",
     "@aws-sdk/client-sqs": "^3.1048.0",
     "@aws-sdk/lib-storage": "^3.1048.0",
@@ -54,6 +58,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "happy-dom": "^20.9.0",
+    "prettier": "^3.8.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.6"

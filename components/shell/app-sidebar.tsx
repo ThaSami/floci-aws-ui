@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import { SERVICE_GROUPS, SERVICES, type Service } from "@/lib/services";
 import { getVoteStore } from "@/lib/hooks/use-votes";
+import { useInstanceCount } from "@/lib/hooks/use-instance-count";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ import { toast } from "sonner";
 function hrefForService(s: Service) {
   if (s.slug === "s3") return "/s3";
   if (s.slug === "sqs") return "/sqs";
+  if (s.slug === "ec2") return "/ec2";
   return `/services/${s.slug}`;
 }
 
@@ -31,6 +33,7 @@ export function AppSidebar() {
     Object.fromEntries(SERVICE_GROUPS.map((g) => [g, true])),
   );
   const searchRef = useRef<HTMLInputElement>(null);
+  const instanceCount = useInstanceCount();
 
   // Subscribe to the shared vote store so vote pills re-render in sync with
   // the coming-soon page. ensureHydrated() defers the localStorage read until
@@ -136,6 +139,13 @@ export function AppSidebar() {
                 <div className={cn("flex flex-col gap-px py-0.5", !open && "hidden")}>
                   {items.map((s) => {
                     const href = hrefForService(s);
+                    const badge =
+                      s.slug === "ec2" ? (
+                        <span className="ml-auto inline-flex h-4 items-center gap-1 rounded-[4px] border border-[color:var(--ok-soft-border)] bg-[color:var(--ok-soft)] px-1.5 text-[10px] font-semibold tracking-[0.04em] uppercase text-[color:color-mix(in_oklab,var(--ok)_55%,var(--text))] group-data-[collapsible=icon]:hidden">
+                          <span className="size-1.5 rounded-full bg-[color:var(--ok)]" />
+                          {instanceCount} running
+                        </span>
+                      ) : undefined;
                     return (
                       <SidebarItem
                         key={s.slug}
@@ -144,6 +154,7 @@ export function AppSidebar() {
                         label={s.name}
                         comingSoon={!s.active}
                         slug={s.slug}
+                        badge={badge}
                         onVoteToast={(name) =>
                           toast.success("Vote recorded", {
                             description: `+1 for ${name}. Thanks for the signal.`,
@@ -191,6 +202,7 @@ function SidebarItem({
   label,
   comingSoon,
   slug,
+  badge,
   onVoteToast,
   onNavigate,
   indent = true,
@@ -201,6 +213,7 @@ function SidebarItem({
   label: string;
   comingSoon?: boolean;
   slug?: string;
+  badge?: React.ReactNode;
   onVoteToast?: (name: string) => void;
   onNavigate?: () => void;
   indent?: boolean;
@@ -231,12 +244,14 @@ function SidebarItem({
       )}
       {icon && <span className="text-[color:var(--text-1)]">{icon}</span>}
       <span className="flex-1 truncate group-data-[collapsible=icon]:hidden">{label}</span>
-      {!comingSoon && !icon && (
+      {!comingSoon && !icon && badge ? (
+        badge
+      ) : !comingSoon && !icon ? (
         <span className="ml-auto inline-flex h-4 items-center gap-1 rounded-[4px] border border-[color:var(--ok-soft-border)] bg-[color:var(--ok-soft)] px-1.5 text-[10px] font-semibold tracking-[0.04em] uppercase text-[color:color-mix(in_oklab,var(--ok)_55%,var(--text))] group-data-[collapsible=icon]:hidden">
           <span className="size-1.5 rounded-full bg-[color:var(--ok)]" />
           Active
         </span>
-      )}
+      ) : null}
       {comingSoon && slug && (
         <button
           type="button"
