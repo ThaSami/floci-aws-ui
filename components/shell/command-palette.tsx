@@ -7,8 +7,10 @@ import {
   HardDrive,
   MessageSquare,
   Moon,
+  Network,
   Plus,
   Send,
+  Shield,
   Sparkles,
   Sun,
   Terminal,
@@ -41,7 +43,16 @@ function hrefFor(r: RecentResource): string {
     if (r.secondary) qs.set("prefix", r.secondary);
     return `/s3?${qs.toString()}`;
   }
+  if (r.kind === "vpc") return `/vpc?vpc=${encodeURIComponent(r.name)}`;
+  if (r.kind === "sg") return `/security-groups?sg=${encodeURIComponent(r.name)}`;
   return `/sqs?queue=${encodeURIComponent(r.name)}`;
+}
+
+function recentMeta(r: RecentResource): { Icon: typeof HardDrive; label: string } {
+  if (r.kind === "bucket") return { Icon: HardDrive, label: "S3 bucket" };
+  if (r.kind === "queue") return { Icon: MessageSquare, label: "SQS queue" };
+  if (r.kind === "vpc") return { Icon: Network, label: "VPC" };
+  return { Icon: Shield, label: "Security group" };
 }
 
 export function CommandPalette({
@@ -99,8 +110,8 @@ export function CommandPalette({
           <>
             <CommandGroup heading="Recent">
               {recentsView.map((r) => {
-                const Icon = r.kind === "bucket" ? HardDrive : MessageSquare;
-                const meta = `${r.kind === "bucket" ? "S3 bucket" : "SQS queue"} · ${relTime(r.visitedAt)}`;
+                const { Icon, label } = recentMeta(r);
+                const meta = `${label} · ${relTime(r.visitedAt)}`;
                 return (
                   <CommandItem
                     key={`${r.kind}:${r.name}`}
