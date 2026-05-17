@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { SgTable } from "@/components/security-groups/sg-table";
 import { SgDetail } from "@/components/security-groups/sg-detail";
+import { CreateSgDialog } from "@/components/security-groups/create-sg-dialog";
+import { DeleteSgDialog } from "@/components/security-groups/delete-sg-dialog";
 import {
   useSecurityGroups,
   type SgRow,
@@ -38,14 +40,11 @@ function SgListView() {
   const { displayEndpoint } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } =
     useSecurityGroups();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [_deleting, setDeleting] = useState<SgRow | null>(null);
-  // Create + delete dialogs wired in Phase 4.
+  const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<SgRow | null>(null);
 
   useEffect(() => {
-    if (action === "create") {
-      // Phase 4 will surface the create dialog here.
-    }
+    if (action === "create") setCreating(true);
     if (action) {
       const next = new URLSearchParams(search.toString());
       next.delete("action");
@@ -94,7 +93,7 @@ function SgListView() {
             <Terminal className="size-3.5" />
             SDK snippet
           </Button>
-          <Button disabled>
+          <Button onClick={() => setCreating(true)}>
             <Plus className="size-3.5" />
             Create group
           </Button>
@@ -109,12 +108,23 @@ function SgListView() {
         <EmptyState
           icon={Shield}
           title="No security groups yet"
-          description="Floci auto-creates a 'default' group alongside the default VPC. Create your own once a VPC exists — the create / delete dialogs ship in Phase 4."
+          description="Floci auto-creates a 'default' group alongside the default VPC. Create your own to define inbound and outbound rule sets."
+          primaryAction={{
+            label: "Create your first group",
+            icon: Plus,
+            onClick: () => setCreating(true),
+          }}
           cliCommand={cli}
         />
       ) : (
         <SgTable groups={groups} onDelete={(g) => setDeleting(g)} />
       )}
+
+      <CreateSgDialog open={creating} onOpenChange={setCreating} />
+      <DeleteSgDialog
+        group={deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+      />
     </>
   );
 }

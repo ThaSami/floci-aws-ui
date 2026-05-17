@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,22 +10,54 @@ import {
   Network,
   RefreshCw,
   Shield,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSecurityGroupDetail } from "@/lib/hooks/use-security-group-detail";
+import {
+  useSecurityGroupDetail,
+  type RuleDirection,
+  type SgRule,
+} from "@/lib/hooks/use-security-group-detail";
+import { useSecurityGroups, type SgRow } from "@/lib/hooks/use-security-groups";
+import { useRevokeRule } from "@/lib/hooks/use-sg-rules";
 import { SgRuleTable } from "@/components/security-groups/sg-rule-table";
+import { AddRuleDialog } from "@/components/security-groups/add-rule-dialog";
+import { DeleteSgDialog } from "@/components/security-groups/delete-sg-dialog";
 import { pushRecent } from "@/lib/hooks/use-recents";
-import { mapError } from "@/lib/errors";
+import { mapError, toastError } from "@/lib/errors";
+import { toast } from "sonner";
 
 export function SgDetail({ sgId }: { sgId: string }) {
   const router = useRouter();
   const { data, isPending, isError, error, refetch, isFetching } =
     useSecurityGroupDetail(sgId);
+  const { data: allGroups } = useSecurityGroups();
+  const { mutate: revoke } = useRevokeRule();
+  const [addRuleDir, setAddRuleDir] = useState<RuleDirection | null>(null);
+  const [deleteRow, setDeleteRow] = useState<SgRow | null>(null);
 
   useEffect(() => {
     if (data) pushRecent("sg", data.id, data.name);
   }, [data]);
+
+  const isProtected = data?.name === "default";
+  const rowForDelete: SgRow | undefined = allGroups?.find((g) => g.id === sgId);
+
+  const onRevoke = (rule: SgRule) => {
+    if (!data) return;
+    revoke(
+      { groupId: data.id, rule },
+      {
+        onSuccess: () => {
+          toast.success(
+            `${rule.direction === "inbound" ? "Inbound" : "Outbound"} rule revoked`,
+          );
+        },
+        onError: (err) => toastError(err),
+      },
+    );
+  };
 
   return (
     <>
@@ -79,6 +111,15 @@ export function SgDetail({ sgId }: { sgId: string }) {
           >
             <RefreshCw className={"size-3.5" + (isFetching ? " animate-spin" : "")} />
           </Button>
+          <Button
+            variant="ghost"
+            disabled={!rowForDelete || isProtected}
+            onClick={() => rowForDelete && setDeleteRow(rowForDelete)}
+            className="text-[color:var(--err)] disabled:text-[color:var(--text-muted)]"
+          >
+            <Trash2 className="size-3.5" />
+            {isProtected ? "Default — protected" : "Delete"}
+          </Button>
         </div>
       </header>
 
@@ -90,8 +131,18 @@ export function SgDetail({ sgId }: { sgId: string }) {
         <ErrorBlock error={new Error("Not found")} onRetry={() => void refetch()} />
       ) : (
         <div className="flex flex-col gap-5">
-          <SgRuleTable direction="inbound" rules={data.inbound} />
-          <SgRuleTable direction="outbound" rules={data.outbound} />
+          <SgRuleTable
+            direction="inbound"
+            rules={data.inbound}
+            onAddRule={() => setAddRuleDir("inbound")}
+            onRevoke={onRevoke}
+          />
+          <SgRuleTable
+            direction="outbound"
+            rules={data.outbound}
+            onAddRule={() => setAddRuleDir("outbound")}
+            onRevoke={onRevoke}
+          />
           {Object.keys(data.tags).length > 0 && (
             <section>
               <div className="mb-2.5 flex items-baseline gap-2">
@@ -118,6 +169,23 @@ export function SgDetail({ sgId }: { sgId: string }) {
           <FlociInternalsStrip />
         </div>
       )}
+
+      {data && (
+        <AddRuleDialog
+          open={addRuleDir !== null}
+          onOpenChange={(open) => !open && setAddRuleDir(null)}
+          direction={addRuleDir ?? "inbound"}
+          groupId={data.id}
+          vpcId={data.vpcId}
+        />
+      )}
+      <DeleteSgDialog
+        group={deleteRow}
+        onOpenChange={(open) => {
+          if (!open) setDeleteRow(null);
+        }}
+        onDeleted={() => router.push("/security-groups")}
+      />
     </>
   );
 }
