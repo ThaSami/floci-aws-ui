@@ -50,6 +50,26 @@ function deriveCrumbs(pathname: string, params: URLSearchParams): Crumb[] {
     out.push({ label: "SQS" });
     return out;
   }
+  if (pathname.startsWith("/vpc")) {
+    const vpcId = params.get("vpc") ?? "";
+    if (!vpcId) {
+      out.push({ label: "VPC" });
+      return out;
+    }
+    out.push({ label: "VPC", href: "/vpc" });
+    out.push({ label: vpcId });
+    return out;
+  }
+  if (pathname.startsWith("/security-groups")) {
+    const sgId = params.get("sg") ?? "";
+    if (!sgId) {
+      out.push({ label: "Security Groups" });
+      return out;
+    }
+    out.push({ label: "Security Groups", href: "/security-groups" });
+    out.push({ label: sgId });
+    return out;
+  }
   if (pathname.startsWith("/services/")) {
     const slug = pathname.split("/")[2];
     const svc = slug ? getService(slug) : undefined;

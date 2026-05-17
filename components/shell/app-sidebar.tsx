@@ -20,6 +20,8 @@ import { toast } from "sonner";
 function hrefForService(s: Service) {
   if (s.slug === "s3") return "/s3";
   if (s.slug === "sqs") return "/sqs";
+  if (s.slug === "vpc") return "/vpc";
+  if (s.slug === "security-groups") return "/security-groups";
   return `/services/${s.slug}`;
 }
 

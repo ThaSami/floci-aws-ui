@@ -184,6 +184,22 @@ export const SERVICES: Service[] = [
 
   // Networking
   {
+    slug: "vpc",
+    name: "VPC",
+    group: "Networking",
+    description: "Virtual private clouds — Floci stores subnets, route tables, and IGWs as API metadata.",
+    cliExample: "aws --endpoint-url http://localhost:4566 ec2 describe-vpcs",
+    active: true,
+  },
+  {
+    slug: "security-groups",
+    name: "Security Groups",
+    group: "Networking",
+    description: "Inbound and outbound rule sets — stored by Floci, not enforced at the network level.",
+    cliExample: "aws --endpoint-url http://localhost:4566 ec2 describe-security-groups",
+    active: true,
+  },
+  {
     slug: "apigateway",
     name: "API Gateway",
     group: "Networking",

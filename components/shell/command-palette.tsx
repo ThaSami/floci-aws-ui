@@ -204,7 +204,11 @@ export function CommandPalette({
                     ? "/s3"
                     : s.slug === "sqs"
                       ? "/sqs"
-                      : `/services/${s.slug}`,
+                      : s.slug === "vpc"
+                        ? "/vpc"
+                        : s.slug === "security-groups"
+                          ? "/security-groups"
+                          : `/services/${s.slug}`,
                 )
               }
             >
