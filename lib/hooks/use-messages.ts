@@ -5,6 +5,7 @@ import {
   DeleteMessageCommand,
   ReceiveMessageCommand,
   SendMessageCommand,
+  StartMessageMoveTaskCommand,
   type MessageAttributeValue,
 } from "@aws-sdk/client-sqs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -138,6 +139,38 @@ export function useDeleteMessage() {
           ReceiptHandle: input.receiptHandle,
         }),
       );
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["sqs", "queues"] });
+    },
+  });
+}
+
+export interface StartRedriveInput {
+  /** ARN of the source queue — typically a DLQ. */
+  sourceArn: string;
+  /**
+   * ARN of the destination queue. Omit to send messages back to the original
+   * queues they came from (AWS reads this from the body of the DLQ message).
+   */
+  destinationArn?: string;
+  /** Optional throttle on the move task. Omit to let SQS auto-rate. */
+  maxNumberOfMessagesPerSecond?: number;
+}
+
+export function useStartMessageMoveTask() {
+  const sqs = useSqsClient();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: StartRedriveInput) => {
+      const res = await sqs.send(
+        new StartMessageMoveTaskCommand({
+          SourceArn: input.sourceArn,
+          DestinationArn: input.destinationArn,
+          MaxNumberOfMessagesPerSecond: input.maxNumberOfMessagesPerSecond,
+        }),
+      );
+      return { taskHandle: res.TaskHandle ?? "" };
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["sqs", "queues"] });

@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronRight,
+  CornerUpLeft,
   CornerUpRight,
   MessageSquare,
   RefreshCw,
@@ -25,6 +26,7 @@ import { ReceivePanel } from "@/components/sqs/receive-panel";
 import { QueueAttributes } from "@/components/sqs/queue-attributes";
 import { PurgeQueueDialog } from "@/components/sqs/purge-queue-dialog";
 import { DeleteQueueDialog } from "@/components/sqs/delete-queue-dialog";
+import { RedriveDialog } from "@/components/sqs/redrive-dialog";
 import { useQueues, type QueueRow } from "@/lib/hooks/use-queues";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
@@ -36,6 +38,7 @@ export function QueueDetail({ queueName }: { queueName: string }) {
     useQueues(true);
   const [purgeTarget, setPurgeTarget] = useState<QueueRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<QueueRow | null>(null);
+  const [redriving, setRedriving] = useState(false);
 
   const queue = useMemo(
     () => data?.find((q) => q.name === queueName) ?? null,
@@ -194,8 +197,12 @@ export function QueueDetail({ queueName }: { queueName: string }) {
           maxReceiveCount={queue.maxReceiveCount}
         />
       )}
-      {queue.isDlq && sourceQueues.length > 0 && (
-        <DlqOnSelf sources={sourceQueues} />
+      {queue.isDlq && (
+        <DlqOnSelf
+          sources={sourceQueues}
+          onRedrive={() => setRedriving(true)}
+          depth={queue.depth}
+        />
       )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_1fr]">
@@ -227,6 +234,12 @@ export function QueueDetail({ queueName }: { queueName: string }) {
             setDeleteTarget(null);
           }
         }}
+      />
+      <RedriveDialog
+        dlq={queue.isDlq ? queue : null}
+        sources={sourceQueues}
+        open={redriving}
+        onOpenChange={setRedriving}
       />
     </>
   );
@@ -312,29 +325,62 @@ function DlqOnSource({
   );
 }
 
-function DlqOnSelf({ sources }: { sources: QueueRow[] }) {
+function DlqOnSelf({
+  sources,
+  depth,
+  onRedrive,
+}: {
+  sources: QueueRow[];
+  depth: number;
+  onRedrive: () => void;
+}) {
   return (
-    <div className="mt-3 flex flex-col gap-1.5 rounded-[10px] border border-[color:color-mix(in_oklab,var(--warn)_22%,var(--border-soft))] bg-[color:var(--warn-soft)] px-3.5 py-2.5">
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[color:color-mix(in_oklab,var(--warn)_55%,var(--text))]">
-        <AlertTriangle className="size-3.5" />
-        Acts as a DLQ for {sources.length}{" "}
-        {sources.length === 1 ? "queue" : "queues"}
+    <div className="mt-3 flex flex-col gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--warn)_22%,var(--border-soft))] bg-[color:var(--warn-soft)] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[color:color-mix(in_oklab,var(--warn)_55%,var(--text))]">
+          <AlertTriangle className="size-3.5" />
+          {sources.length > 0 ? (
+            <>
+              Acts as a DLQ for {sources.length}{" "}
+              {sources.length === 1 ? "queue" : "queues"}
+            </>
+          ) : (
+            <>Dead-letter queue</>
+          )}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRedrive}
+          disabled={depth === 0}
+          title={
+            depth === 0
+              ? "Nothing to redrive — queue is empty"
+              : "Move messages back to a source queue"
+          }
+        >
+          <CornerUpLeft className="size-3.5" />
+          Redrive
+        </Button>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {sources.map((s) => (
-          <Link
-            key={s.name}
-            href={`/sqs?queue=${encodeURIComponent(s.name)}`}
-            className="inline-flex items-center gap-1 rounded-[4px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] px-1.5 py-0.5 font-mono text-[11.5px] text-[color:var(--text-1)] transition-colors hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)]"
-          >
-            {s.name}
-            <ArrowLeft className="size-3" />
-          </Link>
-        ))}
-      </div>
+      {sources.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sources.map((s) => (
+            <Link
+              key={s.name}
+              href={`/sqs?queue=${encodeURIComponent(s.name)}`}
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] px-1.5 py-0.5 font-mono text-[11.5px] text-[color:var(--text-1)] transition-colors hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)]"
+            >
+              {s.name}
+              <ArrowLeft className="size-3" />
+            </Link>
+          ))}
+        </div>
+      )}
       <p className="text-[11px] text-[color:var(--text-muted)]">
-        Redrive (move messages back to source queues) lands in the next pass —
-        SQS exposes it via <span className="font-mono">StartMessageMoveTask</span>.
+        Redrive fires a <span className="font-mono">StartMessageMoveTask</span>{" "}
+        that asynchronously moves up to {depth.toLocaleString()} messages back
+        to a source.
       </p>
     </div>
   );
