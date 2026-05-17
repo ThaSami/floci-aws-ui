@@ -1,0 +1,60 @@
+# Floci + Floci UI — drop-in stack for local dev.
+#
+# Usage:
+#   docker compose up        # starts both, UI on http://localhost:8080
+#   docker compose up -d     # detached
+#   docker compose down -v   # tear down + drop persistent volume
+
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    environment:
+      # Make returned URLs (presigned S3, SQS QueueUrl) point at the host so
+      # the browser can resolve them. Without this they'd say `floci:4566`
+      # and the UI's URL rewriter would have to clean them up at every read.
+      FLOCI_BASE_URL: http://localhost:4566
+      FLOCI_HOSTNAME: localhost
+      FLOCI_DEFAULT_REGION: us-east-1
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_STORAGE_PERSISTENT_PATH: /data
+    volumes:
+      - floci-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - "--spider"
+        - "-q"
+        - "http://localhost:4566/_localstack/health"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  floci-ui:
+    # Pre-built image (preferred for first-run UX); swap to `build: .` if
+    # you want a local build.
+    image: ghcr.io/thasami/floci-ui:latest
+    # build:
+    #   context: .
+    #   dockerfile: docker/Dockerfile
+    container_name: floci-ui
+    restart: unless-stopped
+    depends_on:
+      floci:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      # Internal: nginx proxies same-origin /_floci/aws/* here.
+      FLOCI_ENDPOINT: http://floci:4566
+      # Public: shown in the top bar and copy-pasted into SDK snippets.
+      FLOCI_DISPLAY_URL: http://localhost:4566
+      FLOCI_DEFAULT_REGION: us-east-1
+
+volumes:
+  floci-data: {}

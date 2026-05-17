@@ -36,6 +36,15 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        {/*
+          Runtime config injection — only the bundled nginx container actually
+          serves this file (rendered from env at start). In dev / static
+          hosting without nginx the script 404s harmlessly and the app falls
+          back to localStorage / built-in defaults.
+        */}
+        <script src="/_floci/config.js" async />
+      </head>
       <body className="min-h-full bg-background text-foreground">
         <ThemeProvider>
           <EndpointProvider>

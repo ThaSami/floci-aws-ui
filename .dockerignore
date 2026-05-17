@@ -1,0 +1,31 @@
+# Keep the Docker build context small and reproducible.
+
+.git
+.github
+node_modules
+.next
+out
+coverage
+.husky
+
+# Local env / editor / OS dross
+.env*
+!.env.example
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Tests + design-handoff aren't needed for the production bundle.
+tests
+vitest.config.ts
+design_handoff_floci_ui
+
+# Local scratch
+*.log
+.cache
+
+# Top-level docs land alongside the README in the final image already if
+# someone wants them — but the build doesn't read them, so skip.
+IDEAS.md
+FLOCI_QUIRKS.md

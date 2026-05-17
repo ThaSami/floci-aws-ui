@@ -1,0 +1,66 @@
+# Floci UI — bundled nginx config.
+#
+# - Serves the Next.js static export at /
+# - Proxies same-origin /_floci/aws/* → ${FLOCI_ENDPOINT}/* so the SPA's
+#   AWS SDK clients don't need CORS to be enabled on Floci
+# - Proxies /_floci/health → ${FLOCI_ENDPOINT}/_localstack/health for the
+#   top-bar connection dot
+# - Serves /_floci/config.js so the SPA can pick up the public-facing
+#   endpoint URL the operator wants displayed (separate from the internal
+#   proxy target)
+
+server {
+    listen 8080;
+    server_name _;
+
+    # Tighter security headers — this image is a developer tool but there's
+    # no reason to ship loose ones.
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer-when-downgrade" always;
+
+    # Static SPA bundle.
+    root /usr/share/nginx/html;
+
+    # AWS SDK target — same-origin proxy to Floci. Note we strip the
+    # /_floci/aws prefix on the way through, so Floci sees the original URL
+    # the SDK constructed (e.g. /<bucket>/<key>).
+    location /_floci/aws/ {
+        # Increase body size so multipart S3 PUTs aren't refused at the edge.
+        client_max_body_size 5G;
+        proxy_request_buffering off;
+        proxy_pass ${FLOCI_ENDPOINT}/;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # SQS long-poll Receive can sit up to 20 s — give nginx headroom.
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+
+    # Health probe.
+    location = /_floci/health {
+        proxy_pass ${FLOCI_ENDPOINT}/_localstack/health;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_read_timeout 5s;
+    }
+
+    # Runtime config script (no-cache so operators can re-bake the env
+    # without a hard refresh).
+    location = /_floci/config.js {
+        add_header Cache-Control "no-store" always;
+        try_files $uri =404;
+    }
+
+    # SPA fallback — anything that isn't a static asset falls back to the
+    # exported page. Next.js static export ships per-route HTML, so try the
+    # request as a file first, then route directory, then root index.
+    location / {
+        try_files $uri $uri.html $uri/index.html /index.html;
+    }
+}

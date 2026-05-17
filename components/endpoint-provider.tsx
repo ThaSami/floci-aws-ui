@@ -31,8 +31,14 @@ export function EndpointProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setDisplayEndpointState(readStored(ENDPOINT_STORAGE_KEY, DEFAULT_ENDPOINT));
-    setRegionState(readStored(REGION_STORAGE_KEY, DEFAULT_REGION));
+    // Container builds inject window.__FLOCI_CONFIG__ via /_floci/config.js
+    // (nginx-rendered at start). Use it as the default unless the user has
+    // already saved a different endpoint in localStorage.
+    const injected = readInjectedConfig();
+    const fallbackEndpoint = injected?.displayEndpoint ?? DEFAULT_ENDPOINT;
+    const fallbackRegion = injected?.region ?? DEFAULT_REGION;
+    setDisplayEndpointState(readStored(ENDPOINT_STORAGE_KEY, fallbackEndpoint));
+    setRegionState(readStored(REGION_STORAGE_KEY, fallbackRegion));
     setReady(true);
   }, []);
 
@@ -71,4 +77,26 @@ export function useEndpoint(): EndpointContextValue {
   const ctx = useContext(EndpointContext);
   if (!ctx) throw new Error("useEndpoint must be used inside EndpointProvider");
   return ctx;
+}
+
+interface InjectedConfig {
+  displayEndpoint?: string;
+  region?: string;
+}
+
+declare global {
+  interface Window {
+    __FLOCI_CONFIG__?: InjectedConfig;
+  }
+}
+
+function readInjectedConfig(): InjectedConfig | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.__FLOCI_CONFIG__;
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    displayEndpoint:
+      typeof raw.displayEndpoint === "string" ? raw.displayEndpoint : undefined,
+    region: typeof raw.region === "string" ? raw.region : undefined,
+  };
 }
