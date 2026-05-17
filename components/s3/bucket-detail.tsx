@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, HardDrive, RefreshCw, Terminal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,7 @@ import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useObjects } from "@/lib/hooks/use-objects";
 import { useBuckets } from "@/lib/hooks/use-buckets";
 import { useUploads } from "@/lib/hooks/use-uploads";
+import { pushRecent } from "@/lib/hooks/use-recents";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
 
@@ -39,6 +40,10 @@ export function BucketDetail({
   const { uploads, addFiles, dismiss } = useUploads(bucket, prefix);
   const [presignKey, setPresignKey] = useState<string | null>(null);
   const [snippetOpen, setSnippetOpen] = useState(false);
+
+  useEffect(() => {
+    pushRecent("bucket", bucket, prefix || undefined);
+  }, [bucket, prefix]);
 
   const selectedKey = search.get("select");
   const cli = `aws --endpoint-url ${displayEndpoint} s3 cp ./file.txt s3://${bucket}/${prefix}file.txt`;

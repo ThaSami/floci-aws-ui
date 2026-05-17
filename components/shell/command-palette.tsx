@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  Download,
   HardDrive,
   MessageSquare,
   Moon,
   Plus,
-  RotateCcw,
   Send,
   Sparkles,
   Sun,
   Terminal,
+  Trash2,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -26,30 +25,24 @@ import {
 } from "@/components/ui/command";
 import { SERVICES } from "@/lib/services";
 import { ServiceIcon } from "@/components/shell/service-icon";
+import { useRecents, type RecentResource } from "@/lib/hooks/use-recents";
 
-const RECENT = [
-  {
-    id: "r1",
-    name: "analytics-staging-2025",
-    meta: "S3 bucket · 4d ago",
-    icon: HardDrive,
-    href: "/s3?bucket=analytics-staging-2025",
-  },
-  {
-    id: "r2",
-    name: "floci-images-dev",
-    meta: "S3 bucket · 1h ago",
-    icon: HardDrive,
-    href: "/s3?bucket=floci-images-dev",
-  },
-  {
-    id: "r3",
-    name: "order-events.fifo",
-    meta: "SQS queue · 12m ago",
-    icon: MessageSquare,
-    href: "/sqs?queue=order-events.fifo",
-  },
-] as const;
+function relTime(ms: number): string {
+  const diff = Date.now() - ms;
+  if (diff < 60_000) return "just now";
+  if (diff < 60 * 60_000) return `${Math.round(diff / 60_000)}m ago`;
+  if (diff < 24 * 60 * 60_000) return `${Math.round(diff / (60 * 60_000))}h ago`;
+  return `${Math.round(diff / (24 * 60 * 60_000))}d ago`;
+}
+
+function hrefFor(r: RecentResource): string {
+  if (r.kind === "bucket") {
+    const qs = new URLSearchParams({ bucket: r.name });
+    if (r.secondary) qs.set("prefix", r.secondary);
+    return `/s3?${qs.toString()}`;
+  }
+  return `/sqs?queue=${encodeURIComponent(r.name)}`;
+}
 
 export function CommandPalette({
   open,
@@ -60,6 +53,9 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
+  const { recents, clear: clearRecents } = useRecents();
+
+  const recentsView = useMemo(() => recents.slice(0, 6), [recents]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,59 +95,82 @@ export function CommandPalette({
           </div>
         </CommandEmpty>
 
-        <CommandGroup heading="Recent">
-          {RECENT.map((r) => (
-            <CommandItem
-              key={r.id}
-              value={`recent ${r.name}`}
-              onSelect={() => go(r.href)}
-            >
-              <r.icon className="size-4" />
-              <span>{r.name}</span>
-              <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
-                {r.meta}
-              </span>
-            </CommandItem>
-          ))}
-        </CommandGroup>
-
-        <CommandSeparator />
+        {recentsView.length > 0 && (
+          <>
+            <CommandGroup heading="Recent">
+              {recentsView.map((r) => {
+                const Icon = r.kind === "bucket" ? HardDrive : MessageSquare;
+                const meta = `${r.kind === "bucket" ? "S3 bucket" : "SQS queue"} · ${relTime(r.visitedAt)}`;
+                return (
+                  <CommandItem
+                    key={`${r.kind}:${r.name}`}
+                    value={`recent ${r.name} ${r.kind}`}
+                    onSelect={() => go(hrefFor(r))}
+                  >
+                    <Icon className="size-4" />
+                    <span>{r.name}</span>
+                    <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
+                      {meta}
+                    </span>
+                  </CommandItem>
+                );
+              })}
+              <CommandItem
+                value="clear recents"
+                onSelect={() => clearRecents()}
+                className="text-[color:var(--text-muted)]"
+              >
+                <Trash2 className="size-4" />
+                <span>Clear recent resources</span>
+              </CommandItem>
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
 
         <CommandGroup heading="Actions">
-          <CommandItem value="action create bucket" onSelect={() => go("/s3")}>
+          <CommandItem
+            value="action create bucket"
+            onSelect={() => go("/s3?action=create")}
+          >
             <Plus className="size-4" />
             <span>Create bucket</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">S3</span>
           </CommandItem>
-          <CommandItem value="action create queue" onSelect={() => go("/sqs")}>
+          <CommandItem
+            value="action create queue"
+            onSelect={() => go("/sqs?action=create")}
+          >
             <Plus className="size-4" />
             <span>Create queue</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">SQS</span>
           </CommandItem>
-          <CommandItem value="action send message" onSelect={() => go("/sqs")}>
+          <CommandItem
+            value="action send message"
+            onSelect={() => go("/sqs")}
+          >
             <Send className="size-4" />
             <span>Send message</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">SQS</span>
           </CommandItem>
-          <CommandItem value="action sdk snippet">
+          <CommandItem
+            value="action sdk snippet s3"
+            onSelect={() => go("/s3?action=snippet")}
+          >
             <Terminal className="size-4" />
-            <span>Get SDK snippet</span>
+            <span>Get S3 SDK snippet</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
-              Floci endpoint
+              boto3 · JS · Java · CLI
             </span>
           </CommandItem>
-          <CommandItem value="action reset data">
-            <RotateCcw className="size-4" />
-            <span>Reset all data</span>
+          <CommandItem
+            value="action sdk snippet sqs"
+            onSelect={() => go("/sqs?action=snippet")}
+          >
+            <Terminal className="size-4" />
+            <span>Get SQS SDK snippet</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
-              Floci · destructive
-            </span>
-          </CommandItem>
-          <CommandItem value="action download compose">
-            <Download className="size-4" />
-            <span>Download Docker compose</span>
-            <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
-              Quickstart
+              boto3 · JS · Java · CLI
             </span>
           </CommandItem>
           <CommandItem

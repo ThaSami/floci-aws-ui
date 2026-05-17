@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   MessageSquare,
@@ -46,6 +46,9 @@ function SqsSurface() {
 }
 
 function QueueListView() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const action = search.get("action");
   const { displayEndpoint, region } = useEndpoint();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("All");
@@ -56,6 +59,17 @@ function QueueListView() {
   const [deleteTarget, setDeleteTarget] = useState<QueueRow | null>(null);
   const [snippetOpen, setSnippetOpen] = useState(false);
   const [snippetQueue, setSnippetQueue] = useState<QueueRow | null>(null);
+
+  useEffect(() => {
+    if (action === "create") setCreating(true);
+    if (action === "snippet") setSnippetOpen(true);
+    if (action) {
+      const next = new URLSearchParams(search.toString());
+      next.delete("action");
+      const qs = next.toString();
+      router.replace(qs ? `/sqs?${qs}` : "/sqs", { scroll: false });
+    }
+  }, [action, router, search]);
 
   const queues = data ?? [];
   const cli = `aws --endpoint-url ${displayEndpoint} sqs create-queue --queue-name my-queue`;

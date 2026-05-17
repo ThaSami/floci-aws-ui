@@ -16,7 +16,11 @@ export function rewriteFlociUrl(url: string, publicEndpoint: string): string {
     const u = new URL(url);
     const target = new URL(publicEndpoint);
     u.protocol = target.protocol;
-    u.host = target.host;
+    // Setting `host` keeps the existing port when the input has no explicit
+    // one — use the three-piece form so a port-less public endpoint actually
+    // drops the original :4566.
+    u.hostname = target.hostname;
+    u.port = target.port;
     return u.toString();
   } catch {
     return url;

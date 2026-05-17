@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -29,6 +29,7 @@ import { DeleteQueueDialog } from "@/components/sqs/delete-queue-dialog";
 import { RedriveDialog } from "@/components/sqs/redrive-dialog";
 import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { useQueues, type QueueRow } from "@/lib/hooks/use-queues";
+import { pushRecent } from "@/lib/hooks/use-recents";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { mapError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,10 @@ export function QueueDetail({ queueName }: { queueName: string }) {
   const [deleteTarget, setDeleteTarget] = useState<QueueRow | null>(null);
   const [redriving, setRedriving] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
+
+  useEffect(() => {
+    pushRecent("queue", queueName);
+  }, [queueName]);
 
   const queue = useMemo(
     () => data?.find((q) => q.name === queueName) ?? null,

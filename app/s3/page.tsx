@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, HardDrive, Plus, RefreshCw, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,12 +38,28 @@ function S3Router() {
 }
 
 function BucketListView() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const action = search.get("action");
   const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useBuckets();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [snippetOpen, setSnippetOpen] = useState(false);
   const [snippetBucket, setSnippetBucket] = useState<BucketRow | null>(null);
+
+  // Pick up command-palette intent (?action=create / ?action=snippet), then
+  // strip the param so reload doesn't keep re-opening the dialog.
+  useEffect(() => {
+    if (action === "create") setCreating(true);
+    if (action === "snippet") setSnippetOpen(true);
+    if (action) {
+      const next = new URLSearchParams(search.toString());
+      next.delete("action");
+      const qs = next.toString();
+      router.replace(qs ? `/s3?${qs}` : "/s3", { scroll: false });
+    }
+  }, [action, router, search]);
 
   const buckets = data ?? [];
   const cli = `aws --endpoint-url ${displayEndpoint} s3 mb s3://my-bucket`;
