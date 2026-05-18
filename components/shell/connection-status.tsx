@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import {
   Popover,
@@ -36,10 +36,6 @@ export function ConnectionStatus() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(displayEndpoint);
 
-  useEffect(() => {
-    setDraft(displayEndpoint);
-  }, [displayEndpoint]);
-
   const tone =
     state === "connected" ? "ok" : state === "disconnected" ? "err" : "warn";
 
@@ -49,6 +45,11 @@ export function ConnectionStatus() {
       : state === "disconnected"
         ? "Can't reach Floci"
         : "Checking…";
+
+  const startEditing = () => {
+    setDraft(displayEndpoint);
+    setEditing(true);
+  };
 
   const commit = () => {
     if (!draft || draft === displayEndpoint) {
@@ -99,13 +100,13 @@ export function ConnectionStatus() {
             tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
-              setEditing(true);
+              startEditing();
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 e.stopPropagation();
-                setEditing(true);
+              startEditing();
               }
             }}
             className="cursor-text font-mono text-[12px] font-medium text-[color:var(--text)]"

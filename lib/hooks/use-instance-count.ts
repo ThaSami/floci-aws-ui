@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * SDK-free shared store for the running EC2 instance count.
@@ -32,7 +32,9 @@ export function subscribeInstanceCount(cb: (next: number) => void): () => void {
 export function useInstanceCount(): number {
   const [snapshot, setSnapshot] = useState(count);
 
+  // Synchronize with the module-level pub-sub store — an external system.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: external store sync
     setSnapshot(count);
     const cb = (next: number) => setSnapshot(next);
     subscribers.add(cb);

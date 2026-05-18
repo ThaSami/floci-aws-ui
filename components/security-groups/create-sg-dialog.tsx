@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import {
   Dialog,
@@ -38,21 +38,10 @@ export function CreateSgDialog({
   const { data: vpcs } = useVpcs();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [vpcId, setVpcId] = useState(defaultVpcId ?? "");
+  const [vpcId, setVpcId] = useState(
+    () => defaultVpcId ?? vpcs?.find((v) => v.isDefault)?.id ?? vpcs?.[0]?.id ?? "",
+  );
   const { mutate, isPending } = useCreateSecurityGroup();
-
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setDescription("");
-      const fallback =
-        defaultVpcId ??
-        vpcs?.find((v) => v.isDefault)?.id ??
-        vpcs?.[0]?.id ??
-        "";
-      setVpcId(fallback);
-    }
-  }, [open, defaultVpcId, vpcs]);
 
   const valid =
     NAME_RE.test(name) && description.trim().length > 0 && vpcId.length > 0;
@@ -75,7 +64,7 @@ export function CreateSgDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[480px]">
+      <DialogContent key={String(open)} className="max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Create security group</DialogTitle>
           <DialogDescription>

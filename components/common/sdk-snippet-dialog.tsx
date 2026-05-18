@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Copy, Terminal } from "lucide-react";
 import {
   Dialog,
@@ -55,14 +55,7 @@ export function SdkSnippetDialog({
   const [lang, setLang] = useState<Language>("cli");
   const [copied, setCopied] = useState(false);
 
-  // Re-seed selection when the dialog re-opens (and when the context changes).
-  useEffect(() => {
-    if (open) {
-      setTopicId(initialTopicId);
-      setCopied(false);
-    }
-  }, [open, initialTopicId]);
-
+  // Re-seed selection when the dialog re-opens via key remount.
   const topic = getSnippetTopic(topicId) ?? allowedTopics[0];
   const code = topic ? topic.render[lang](context) : "";
 
@@ -75,7 +68,7 @@ export function SdkSnippetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[780px]">
+      <DialogContent key={String(open)} className="max-w-[780px]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--surface-2)] text-[color:var(--accent)]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -32,14 +32,6 @@ export function CreateQueueDialog({
   const [cbDedup, setCbDedup] = useState(true);
   const { mutate, isPending } = useCreateQueue();
 
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setFifo(false);
-      setCbDedup(true);
-    }
-  }, [open]);
-
   // FIFO queue names must end in `.fifo` — we strip it from the input
   // and add it back at submit, so users don't have to think about it.
   const cleanName = name.replace(/\.fifo$/, "");
@@ -62,7 +54,7 @@ export function CreateQueueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px]">
+      <DialogContent key={String(open)} className="max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Create queue</DialogTitle>
           <DialogDescription>

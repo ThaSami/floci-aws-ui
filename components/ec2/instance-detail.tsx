@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
   ChevronRight,
   Pause,
   Play,
   Plus,
-  Power,
   RefreshCw,
   RotateCw,
   Server,

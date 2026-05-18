@@ -51,6 +51,7 @@ function BucketListView() {
   // Pick up command-palette intent (?action=create / ?action=snippet), then
   // strip the param so reload doesn't keep re-opening the dialog.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: one-shot URL command
     if (action === "create") setCreating(true);
     if (action === "snippet") setSnippetOpen(true);
     if (action) {

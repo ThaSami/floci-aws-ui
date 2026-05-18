@@ -39,24 +39,17 @@ export function LaunchInstanceDialog({
   const { data: images } = useImages();
   const { data: securityGroups } = useSecurityGroups();
 
+  // Pre-select the `default` security group once SGs load — but only if the
+  // user hasn't already picked one. Matches the AWS Console's "launch
+  // instance" defaulting.
   useEffect(() => {
-    if (open) {
-      setName("");
-      setAmiId(AMI_CATALOG[0].id);
-      setInstanceType(EC2_INSTANCE_TYPES[0]);
-      setSecurityGroupId("");
-      setKeyName("");
-      setUserData("");
-    }
-  }, [open]);
-
-  // Default security group to sg-default if available
-  const defaultSg = securityGroups?.find((sg) => sg.name === "default" || sg.id === "sg-default");
-  useEffect(() => {
-    if (open && defaultSg && !securityGroupId) {
-      setSecurityGroupId(defaultSg.id);
-    }
-  }, [open, defaultSg, securityGroupId]);
+    if (securityGroupId || !securityGroups) return;
+    const defaultSg = securityGroups.find(
+      (sg) => sg.name === "default" || sg.id === "sg-default",
+    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: first-fill from async data
+    if (defaultSg) setSecurityGroupId(defaultSg.id);
+  }, [securityGroups, securityGroupId]);
 
   const valid = name.trim().length > 0;
 
@@ -86,7 +79,7 @@ export function LaunchInstanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[520px]">
+      <DialogContent key={String(open)} className="max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Launch instance</DialogTitle>
           <DialogDescription>

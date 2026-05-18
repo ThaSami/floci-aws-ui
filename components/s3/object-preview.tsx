@@ -25,9 +25,11 @@ export function ObjectPreview({
   const { data, isPending, isError } = useObjectPreview(bucket, objectKey, type, size);
 
   // Image preview — manage the object URL's lifecycle here.
+  // Synchronising with the browser's blob URL store is a correct effect use.
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   useEffect(() => {
     if (data?.kind !== "image") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: blob URL lifecycle sync
       setImgUrl(null);
       return;
     }

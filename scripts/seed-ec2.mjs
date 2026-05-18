@@ -8,7 +8,7 @@
  *   FLOCI_ENDPOINT=http://floci:4566 node scripts/seed-ec2.mjs
  */
 
-import { EC2Client, DescribeInstancesCommand, RunInstancesCommand, CreateTagsCommand } from "@aws-sdk/client-ec2";
+import { EC2Client, DescribeInstancesCommand, RunInstancesCommand } from "@aws-sdk/client-ec2";
 
 const endpoint = process.env.FLOCI_ENDPOINT ?? "http://localhost:4566";
 const region = process.env.AWS_DEFAULT_REGION ?? "us-east-1";

@@ -9,7 +9,6 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ServiceIcon } from "@/components/shell/service-icon";

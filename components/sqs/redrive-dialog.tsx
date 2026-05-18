@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, CornerUpLeft, Info } from "lucide-react";
 import {
   Dialog,
@@ -41,13 +41,6 @@ export function RedriveDialog({
   const [destinationName, setDestinationName] = useState<string>(ALL_SOURCES);
   const [throttle, setThrottle] = useState<string>("");
   const { mutate, isPending } = useStartMessageMoveTask();
-
-  useEffect(() => {
-    if (open) {
-      setDestinationName(ALL_SOURCES);
-      setThrottle("");
-    }
-  }, [open]);
 
   const submit = () => {
     if (!dlq?.arn) return;
@@ -91,7 +84,7 @@ export function RedriveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[520px]">
+      <DialogContent key={String(open)} className="max-w-[520px]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_oklab,var(--warn)_30%,var(--border))] bg-[color:var(--warn-soft)] text-[color:color-mix(in_oklab,var(--warn)_55%,var(--text))]">
