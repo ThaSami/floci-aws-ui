@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { useLaunchInstance } from "@/lib/hooks/use-instances";
 import { useImages } from "@/lib/hooks/use-instances";
 import { useSecurityGroups } from "@/lib/hooks/use-instances";
-import { AMI_CATALOG, INSTANCE_TYPES } from "@/lib/ec2/catalog";
+import { AMI_CATALOG, EC2_INSTANCE_TYPES, type EC2InstanceType } from "@/lib/ec2/catalog";
 import { toastError } from "@/lib/errors";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -30,7 +30,7 @@ export function LaunchInstanceDialog({
   const router = useRouter();
   const [name, setName] = useState("");
   const [amiId, setAmiId] = useState(AMI_CATALOG[0].id);
-  const [instanceType, setInstanceType] = useState<string>(INSTANCE_TYPES[0]);
+  const [instanceType, setInstanceType] = useState<EC2InstanceType>(EC2_INSTANCE_TYPES[0]);
   const [securityGroupId, setSecurityGroupId] = useState("");
   const [keyName, setKeyName] = useState("");
   const [userData, setUserData] = useState("");
@@ -43,7 +43,7 @@ export function LaunchInstanceDialog({
     if (open) {
       setName("");
       setAmiId(AMI_CATALOG[0].id);
-      setInstanceType(INSTANCE_TYPES[0]);
+      setInstanceType(EC2_INSTANCE_TYPES[0]);
       setSecurityGroupId("");
       setKeyName("");
       setUserData("");
@@ -142,10 +142,10 @@ export function LaunchInstanceDialog({
             </label>
             <select
               value={instanceType}
-              onChange={(e) => setInstanceType(e.target.value)}
+              onChange={(e) => setInstanceType(e.target.value as EC2InstanceType)}
               className="h-9 rounded-[6px] border border-[color:var(--border)] bg-[color:var(--surface)] px-2.5 text-[13px] text-[color:var(--text)] outline-none focus:border-[color:var(--border-strong)]"
             >
-              {INSTANCE_TYPES.map((t) => (
+              {EC2_INSTANCE_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {t}
                 </option>

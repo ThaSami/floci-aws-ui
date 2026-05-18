@@ -16,7 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEc2Client } from "@/lib/aws/ec2-client";
 import { setInstanceCount } from "@/lib/hooks/use-instance-count";
-import { AMI_BY_ID } from "@/lib/ec2/catalog";
+import { AMI_BY_ID, EC2InstanceType } from "@/lib/ec2/catalog";
 import type { Tag } from "@aws-sdk/client-ec2";
 
 export interface InstanceRow {
@@ -142,7 +142,7 @@ export function useSecurityGroups() {
 export interface LaunchInput {
   name: string;
   amiId: string;
-  instanceType: string;
+  instanceType: EC2InstanceType;
   securityGroupId?: string;
   keyName?: string;
   userData?: string;
@@ -158,7 +158,7 @@ export function useLaunchInstance() {
       const res = await ec2.send(
         new RunInstancesCommand({
           ImageId: input.amiId,
-          InstanceType: input.instanceType as any,
+          InstanceType: input.instanceType,
           MinCount: 1,
           MaxCount: 1,
           SecurityGroupIds: input.securityGroupId ? [input.securityGroupId] : undefined,

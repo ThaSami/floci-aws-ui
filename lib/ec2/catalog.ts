@@ -75,7 +75,7 @@ export function isValidInstanceId(id: string): boolean {
 }
 
 /** Curated short list of instance types for the launch form. */
-export const INSTANCE_TYPES = [
+export const EC2_INSTANCE_TYPES = [
   "t2.micro",
   "t2.small",
   "t2.medium",
@@ -86,4 +86,4 @@ export const INSTANCE_TYPES = [
   "m5.xlarge",
 ] as const;
 
-export type InstanceType = (typeof INSTANCE_TYPES)[number];
+export type EC2InstanceType = (typeof EC2_INSTANCE_TYPES)[number];
