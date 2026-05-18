@@ -49,6 +49,14 @@ export interface SnippetContext {
   availabilityZone?: string;
   /** EC2 — subnet CIDR for create-subnet examples (distinct from parent VPC `cidr`). */
   subnetCidr?: string;
+  /** EC2 — route table id (rtb-…) for route-table snippets. */
+  rtId?: string;
+  /** EC2 — internet gateway id (igw-…) for IGW snippets. */
+  igwId?: string;
+  /** EC2 — route destination CIDR for create-route examples. */
+  routeDestination?: string;
+  /** EC2 — route target for create-route examples. */
+  routeTarget?: { kind: "igw" | "instance" | "eni"; id: string };
 }
 
 export interface SnippetTopic {
