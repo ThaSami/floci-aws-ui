@@ -44,3 +44,6 @@ next-env.d.ts
 
 # floci docs (github.com/floci-io/floci/tree/main/docs)
 /docs/floci
+
+# lockfile — project uses npm (package-lock.json); yarn.lock was committed by mistake
+yarn.lock
