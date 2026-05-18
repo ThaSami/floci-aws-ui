@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
   Info,
+  Plus,
   RefreshCw,
   Terminal,
   Trash2,
@@ -21,30 +22,82 @@ import {
 } from "@/components/ui/tooltip";
 import { useRouteTableDetail } from "@/lib/hooks/use-route-table-detail";
 import { useDeleteRouteTable } from "@/lib/hooks/use-route-tables";
+import {
+  useCreateRoute,
+  useDeleteRoute,
+  useAssociateRouteTable,
+  useDisassociateRouteTable,
+} from "@/lib/hooks/use-rt-mutations";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { DeleteRtDialog } from "@/components/route-tables/delete-rt-dialog";
+import { AddRouteDialog } from "@/components/route-tables/add-route-dialog";
+import { AssociateSubnetDialog } from "@/components/route-tables/associate-subnet-dialog";
+import { MakePublicHint } from "@/components/route-tables/make-public-hint";
 import { RoutesTable } from "@/components/route-tables/routes-table";
 import { AssociationsTable } from "@/components/route-tables/associations-table";
 import { pushRecent } from "@/lib/hooks/use-recents";
-import { mapError } from "@/lib/errors";
-import { cn } from "@/lib/utils";
+import { mapError, toastError } from "@/lib/errors";
+import { toast } from "sonner";
 
 export function RtDetail({ rtId }: { rtId: string }) {
   const router = useRouter();
   const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useRouteTableDetail(rtId);
+  const deleteRtMut = useDeleteRouteTable();
+  const deleteRouteMut = useDeleteRoute();
+  const disassocMut = useDisassociateRouteTable();
 
   const [deleting, setDeleting] = useState(false);
   const [snippetOpen, setSnippetOpen] = useState(false);
+  const [addingRoute, setAddingRoute] = useState(false);
+  const [associatingSubnet, setAssociatingSubnet] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(false);
 
-  // Track deletions for routes/associations (Phase 4 will wire these up)
-  const [deleteRoute, setDeleteRoute] = useState<{ destinationCidr: string; targetId: string } | null>(null);
-  const [disassocTarget, setDisassocTarget] = useState<string | null>(null);
+  // Detect "make subnet public" hint condition
+  const hasPublicRoute = useMemo(() => {
+    if (!data) return false;
+    return data.routes.some(
+      (r) => r.destinationCidr === "0.0.0.0/0" && r.targetKind === "igw",
+    );
+  }, [data]);
+
+  const hasAssociation = useMemo(() => {
+    if (!data) return false;
+    return data.associations.some((a) => !a.isMain);
+  }, [data]);
 
   useEffect(() => {
     if (data) pushRecent("rt", data.id, data.name);
   }, [data]);
+
+  const handleDeleteRoute = (route: { destinationCidr: string; targetId: string }) => {
+    deleteRouteMut.mutate(
+      { routeTableId: rtId, destinationCidr: route.destinationCidr },
+      {
+        onSuccess: () => {
+          toast.success("Route deleted", {
+            description: `${route.destinationCidr} → ${route.targetId}`,
+          });
+        },
+        onError: (err) => toastError(err),
+      },
+    );
+  };
+
+  const handleDisassociate = (assoc: { id: string; subnetId: string; isMain: boolean }) => {
+    disassocMut.mutate(
+      { associationId: assoc.id },
+      {
+        onSuccess: () => {
+          toast.success("Subnet disassociated", {
+            description: `${assoc.subnetId} unlinked from ${rtId}`,
+          });
+        },
+        onError: (err) => toastError(err),
+      },
+    );
+  };
 
   return (
     <>
@@ -112,17 +165,34 @@ export function RtDetail({ rtId }: { rtId: string }) {
         <div className="flex flex-col gap-6">
           <Overview detail={data} />
           <section>
-            <SectionHeader title="Routes" />
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <SectionHeader title="Routes" />
+              <Button size="sm" variant="ghost" onClick={() => setAddingRoute(true)}>
+                <Plus className="size-3.5" />
+                Add route
+              </Button>
+            </div>
+            {hasPublicRoute && !hasAssociation && !hintDismissed && (
+              <div className="mb-2">
+                <MakePublicHint onDismiss={() => setHintDismissed(true)} />
+              </div>
+            )}
             <RoutesTable
               routes={data.routes}
-              onDeleteRoute={(r) => setDeleteRoute({ destinationCidr: r.destinationCidr, targetId: r.targetId })}
+              onDeleteRoute={handleDeleteRoute}
             />
           </section>
           <section>
-            <SectionHeader title="Subnet Associations" />
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <SectionHeader title="Subnet Associations" />
+              <Button size="sm" variant="ghost" onClick={() => setAssociatingSubnet(true)}>
+                <Plus className="size-3.5" />
+                Associate subnet
+              </Button>
+            </div>
             <AssociationsTable
               associations={data.associations}
-              onDisassociate={(a) => setDisassocTarget(a.id)}
+              onDisassociate={handleDisassociate}
             />
           </section>
           <TagsSection tags={data.tags} />
@@ -137,7 +207,23 @@ export function RtDetail({ rtId }: { rtId: string }) {
           if (!open) router.push("/route-tables");
         }}
       />
-
+      {data && (
+        <AddRouteDialog
+          routeTableId={data.id}
+          vpcId={data.vpcId}
+          open={addingRoute}
+          onOpenChange={setAddingRoute}
+        />
+      )}
+      {data && (
+        <AssociateSubnetDialog
+          routeTableId={data.id}
+          vpcId={data.vpcId}
+          currentAssociations={data.associations}
+          open={associatingSubnet}
+          onOpenChange={setAssociatingSubnet}
+        />
+      )}
       {data && (
         <SdkSnippetDialog
           open={snippetOpen}
@@ -233,7 +319,7 @@ function FlociInternalsStrip() {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <h2 className="mb-2.5 text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--text)]">
+    <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--text)]">
       {title}
     </h2>
   );
