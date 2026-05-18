@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ApiOnlyPill } from "@/components/common/api-only-pill";
 import {
   formatPortRange,
   formatProtocol,
@@ -123,7 +124,7 @@ export function SgRuleTable({
                       </span>
                     </td>
                     <td className="px-[var(--row-pad-x)] text-right">
-                      <ApiOnlyPill />
+                      <ApiOnlyPill tooltip="Floci stores SG rules but does not enforce them at the network level. Docker bridge networking handles traffic." />
                     </td>
                     <td className="px-2.5 text-right">
                       {onRevoke && (
@@ -175,25 +176,6 @@ function SourceCell({ source }: { source: RuleSource }) {
     case "prefix-list":
       return <span>{source.prefixListId}</span>;
   }
-}
-
-function ApiOnlyPill() {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span className="inline-flex items-center gap-1 rounded-[4px] border border-[color:color-mix(in_oklab,var(--warn)_25%,var(--border))] bg-[color:var(--warn-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[color:color-mix(in_oklab,var(--warn)_55%,var(--text))]">
-            <Shield className="size-2.5" />
-            api-only
-          </span>
-        }
-      />
-      <TooltipContent side="left" className="max-w-[260px]">
-        Floci stores SG rules but does not enforce them at the network level. Docker bridge
-        networking handles traffic.
-      </TooltipContent>
-    </Tooltip>
-  );
 }
 
 function Th({
