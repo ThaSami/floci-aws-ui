@@ -5,7 +5,7 @@ import {
   amiLabel,
   stateToStatusToken,
   isValidInstanceId,
-  INSTANCE_TYPES,
+  EC2_INSTANCE_TYPES,
 } from "@/lib/ec2/catalog";
 
 describe("AMI catalog", () => {
@@ -59,11 +59,11 @@ describe("isValidInstanceId", () => {
   });
 });
 
-describe("INSTANCE_TYPES", () => {
+describe("EC2_INSTANCE_TYPES", () => {
   it("is non-empty", () => {
-    expect(INSTANCE_TYPES.length).toBeGreaterThan(0);
+    expect(EC2_INSTANCE_TYPES.length).toBeGreaterThan(0);
   });
   it("contains t2.micro", () => {
-    expect(INSTANCE_TYPES).toContain("t2.micro");
+    expect(EC2_INSTANCE_TYPES).toContain("t2.micro");
   });
 });
