@@ -65,10 +65,50 @@ export function mapError(err: unknown): FlociErrorView {
       };
     }
 
+    if (code === "InvalidInstanceID.NotFound" || code === "InvalidAMIID.NotFound") {
+      return {
+        title: "Not found",
+        description: msg,
+        hint: "Floci only recognises the 6 built-in AMI IDs (ami-amazonlinux2023, ami-ubuntu2204, etc.). Unknown IDs silently default to amazonlinux2023.",
+      };
+    }
+
+    if (code === "IncorrectInstanceState") {
+      return {
+        title: "Wrong instance state",
+        description: msg,
+        hint: "Start only works on stopped instances; stop only works on running ones. The UI disables buttons to avoid this, but bulk actions may partially skip.",
+      };
+    }
+
     if (code === "NoSuchBucket" || code === "NoSuchKey") {
       return {
         title: "Not found",
         description: msg,
+      };
+    }
+
+    if (code === "InvalidInstanceID.NotFound" || code === "InvalidAMIID.NotFound") {
+      return {
+        title: "Not found",
+        description: msg,
+        hint: "Floci only recognises the 6 built-in AMI IDs (ami-amazonlinux2023, ami-ubuntu2204, etc.). Unknown IDs silently default to amazonlinux2023.",
+      };
+    }
+
+    if (code === "IncorrectInstanceState") {
+      return {
+        title: "Wrong instance state",
+        description: msg,
+        hint: "Start only works on stopped instances; stop only works on running ones. The UI disables buttons to avoid this, but bulk actions may partially skip.",
+      };
+    }
+
+    if (lower.includes("docker") || lower.includes("container")) {
+      return {
+        title: "Floci EC2 needs Docker",
+        description: msg,
+        hint: "Floci's EC2 spawns real Docker containers. Make sure the Docker daemon is running and accessible to the Floci process.",
       };
     }
 

@@ -2,9 +2,9 @@
 
 A beautiful, fast browser client for [Floci](https://github.com/floci-io/floci) — the free open-source local AWS emulator.
 
-Drop it next to Floci in `docker compose up` and your local S3 buckets and SQS queues appear in your browser at `http://localhost:8080`. No cloud account, no quota, no cost.
+Drop it next to Floci in `docker compose up` and your local S3 buckets, SQS queues, and EC2 instances appear in your browser at `http://localhost:8080`. No cloud account, no quota, no cost.
 
-> **Status:** Early MVP. S3, SQS, VPC, and Security Groups are fully wired; the rest of the 40-service catalogue has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
+> **Status:** Early MVP. S3, SQS, VPC, Security Groups, and EC2 are fully wired; every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
 
 ---
 
@@ -17,7 +17,7 @@ Floci ships as a 40 MB Docker image and serves 45 AWS services on `http://localh
 - **Dark and light themes** get equal care. Warm cream and midnight navy, single peach accent.
 - **Empty states teach** — every "nothing here" screen shows the exact `aws --endpoint-url …` command to bootstrap.
 - **SDK snippets** generate paste-ready code in boto3, AWS SDK v3 (JS/TS), AWS SDK v2 (Java), and the AWS CLI, pre-filled with the current endpoint and resource.
-- **Built for static export** — the entire UI is a static SPA. Bundle is ~400 KB gzip first-load.
+- **Built for static export** — the entire UI is a static SPA. EC2 SDK code-splits into its own route chunk so first-load stays ~400 KB gzip.
 
 ## Quickstart
 
@@ -38,12 +38,13 @@ npm install                     # one-time
 npm run seed                    # everything in one shot (buckets + objects + queues)
 ```
 
-The unified script wraps three focused ones if you want partial seeds:
+The unified script wraps four focused ones if you want partial seeds:
 
 ```bash
 npm run seed:buckets            # 6 buckets in mixed regions
 npm run seed:objects            # ~70 objects with a mix of types and depths
 npm run seed:queues             # 7 queues (Standard + FIFO + DLQ pair)
+npm run seed:ec2                # 5 EC2 instances (mixed AMIs and types)
 npm run seed:networking         # default VPC + custom VPC + 4 SGs with realistic rule sets
 ```
 
@@ -83,8 +84,9 @@ Useful scripts:
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm test` | Vitest run (pure-function suite) |
 | `npm run test:coverage` | Vitest with v8 coverage |
-| `npm run seed:buckets / seed:objects / seed:queues` | Populate Floci with demo data |
+| `npm run seed:buckets / seed:objects / seed:queues / seed:ec2` | Populate Floci with demo data |
 | `npm run smoke:multipart` | Sanity check `lib-storage` multipart against Floci |
+| `npm run smoke:ec2` | Sanity check EC2 RunInstances → DescribeInstances → TerminateInstances |
 
 ## Configuration
 
@@ -119,6 +121,7 @@ The MVP is intentionally **two beautiful screens, polished placeholders for ever
 | Infra wiring (clients, query, health, errors) | ✅ |
 | S3 — buckets, objects, upload (multipart), presigned URLs | ✅ |
 | SQS — queues, send / receive / peek, DLQ + redrive | ✅ |
+| EC2 — instances, launch, lifecycle, tags, snippets | ✅ |
 | VPC — list / detail with subnets, create / delete, default-VPC nudge | ✅ |
 | Security Groups — list / detail with inbound + outbound rule editor, api-only enforcement pill | ✅ |
 | Polish — SDK snippet dialog, empty states, command palette, tests | ✅ |

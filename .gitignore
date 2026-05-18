@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# floci docs (github.com/floci-io/floci/tree/main/docs)
+/docs/floci

@@ -10,6 +10,7 @@ import {
   Network,
   Plus,
   Send,
+  Server,
   Shield,
   Sparkles,
   Sun,
@@ -43,6 +44,9 @@ function hrefFor(r: RecentResource): string {
     if (r.secondary) qs.set("prefix", r.secondary);
     return `/s3?${qs.toString()}`;
   }
+  if (r.kind === "instance") {
+    return `/ec2?instance=${encodeURIComponent(r.name)}`;
+  }
   if (r.kind === "vpc") return `/vpc?vpc=${encodeURIComponent(r.name)}`;
   if (r.kind === "sg") return `/security-groups?sg=${encodeURIComponent(r.name)}`;
   return `/sqs?queue=${encodeURIComponent(r.name)}`;
@@ -52,6 +56,7 @@ function recentMeta(r: RecentResource): { Icon: typeof HardDrive; label: string 
   if (r.kind === "bucket") return { Icon: HardDrive, label: "S3 bucket" };
   if (r.kind === "queue") return { Icon: MessageSquare, label: "SQS queue" };
   if (r.kind === "vpc") return { Icon: Network, label: "VPC" };
+  if (r.kind === "instance") return { Icon: Server, label: "EC2 instance" };
   return { Icon: Shield, label: "Security group" };
 }
 
@@ -175,11 +180,19 @@ export function CommandPalette({
             </span>
           </CommandItem>
           <CommandItem
-            value="action sdk snippet sqs"
-            onSelect={() => go("/sqs?action=snippet")}
+            value="action launch instance"
+            onSelect={() => go("/ec2?action=create")}
+          >
+            <Plus className="size-4" />
+            <span>Launch instance</span>
+            <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">EC2</span>
+          </CommandItem>
+          <CommandItem
+            value="action sdk snippet ec2"
+            onSelect={() => go("/ec2?action=snippet")}
           >
             <Terminal className="size-4" />
-            <span>Get SQS SDK snippet</span>
+            <span>Get EC2 SDK snippet</span>
             <span className="ml-auto text-[11.5px] text-[color:var(--text-faint)]">
               boto3 · JS · Java · CLI
             </span>
@@ -215,11 +228,13 @@ export function CommandPalette({
                     ? "/s3"
                     : s.slug === "sqs"
                       ? "/sqs"
-                      : s.slug === "vpc"
-                        ? "/vpc"
-                        : s.slug === "security-groups"
-                          ? "/security-groups"
-                          : `/services/${s.slug}`,
+                      : s.slug === "ec2"
+                        ? "/ec2"
+                        : s.slug === "vpc"
+                          ? "/vpc"
+                          : s.slug === "security-groups"
+                            ? "/security-groups"
+                            : `/services/${s.slug}`,
                 )
               }
             >

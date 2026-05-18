@@ -31,6 +31,12 @@ export interface SnippetContext {
   queueName?: string;
   /** SQS — true for FIFO queues. */
   fifo?: boolean;
+  /** EC2 instance ID. */
+  instanceId?: string;
+  /** EC2 AMI ID. */
+  amiId?: string;
+  /** EC2 instance type. */
+  instanceType?: string;
   /** EC2 — VPC id (vpc-…) for VPC-scoped snippets. */
   vpcId?: string;
   /** EC2 — security group id (sg-…) for SG snippets. */

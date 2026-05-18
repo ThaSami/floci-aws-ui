@@ -111,6 +111,45 @@ calls the SDK directly. On error, `toastError` shows the API exception
 verbatim — there's nothing the UI can do to backfill the capability if the
 runtime lacks it.
 
+## EC2 `GetConsoleOutput` is not implemented
+
+**What real AWS does:** Returns the last 64 KB of console output for an instance.
+
+**What Floci does:** Does not implement `GetConsoleOutput` — there is no hypervisor console to read from because instances are Docker containers.
+
+**How Floci UI handles it:** The Console tab in [`components/ec2/instance-detail.tsx`](./components/ec2/instance-detail.tsx) renders an honest empty-state explaining the limitation instead of hiding the tab.
+
+## EC2 security-group rules are stored but not network-enforced
+
+**What real AWS does:** Security-group rules are actual firewall rules enforced at the hypervisor / NIC level.
+
+**What Floci does:** Rules are stored and returned correctly by `DescribeSecurityGroups`, but Docker bridge networking handles routing — the rules are not enforced.
+
+**How Floci UI handles it:** The Security tab shows a clear notice: "Security-group rules are stored and returned by Floci but not network-enforced." ([`components/ec2/instance-detail.tsx`](./components/ec2/instance-detail.tsx))
+
+## Unknown EC2 AMI IDs silently default to `ami-amazonlinux2023`
+
+**What real AWS does:** Returns `InvalidAMIID.NotFound` for unknown AMI IDs.
+
+**What Floci does:** Unrecognised AMI IDs (including real AWS IDs pasted from production) silently fall back to `ami-amazonlinux2023`.
+
+**How Floci UI handles it:** The launch-form AMI dropdown only offers the 6 built-in AMI IDs ([`lib/ec2/catalog.ts`](./lib/ec2/catalog.ts)), and `lib/errors.ts` maps `InvalidAMIID.NotFound` to a hint that calls this out.
+
+## EC2 `DescribeInstances` exposes no container internals
+
+**What real AWS does:** `DescribeInstances` returns hypervisor-level metadata.
+
+**What Floci does:** Returns no Docker container ID, image reference, or host port mappings. The UI cannot construct an accurate `docker exec …` command.
+
+**How Floci UI handles it:** The Floci internals tab shows only what can be derived honestly (AMI→image mapping, instance-type note, IMDS port). No `docker exec` command is fabricated. ([`components/ec2/instance-detail.tsx`](./components/ec2/instance-detail.tsx))
+
+## EC2 instance types are likely not resource-capped
+
+**What real AWS does:** Instance types enforce real CPU and memory limits via the hypervisor.
+
+**What Floci does:** Types appear to be cosmetic — no cgroup CPU or memory limits are applied in our testing.
+
+**How Floci UI handles it:** The launch form and Floci internals tab both note: "Instance types are cosmetic in Floci — no CPU or memory limits are currently enforced."
 ## Security group rules are stored but not enforced
 
 **What real AWS does:** Security groups act as a virtual firewall. Inbound

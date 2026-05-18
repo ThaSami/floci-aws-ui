@@ -37,7 +37,7 @@ export const SERVICES: Service[] = [
     group: "Compute",
     description: "Virtual servers backed by Docker on your machine.",
     cliExample: "aws --endpoint-url http://localhost:4566 ec2 describe-instances",
-    active: false,
+    active: true,
   },
   {
     slug: "ecs",
