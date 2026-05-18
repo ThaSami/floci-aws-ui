@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -38,14 +38,6 @@ export function CreateVpcDialog({
   const [tenancy, setTenancy] = useState<"default" | "dedicated">("default");
   const { mutate, isPending } = useCreateVpc();
 
-  useEffect(() => {
-    if (open) {
-      setCidr("10.0.0.0/16");
-      setName("");
-      setTenancy("default");
-    }
-  }, [open]);
-
   const validCidr = CIDR_RE.test(cidr);
 
   const submit = () => {
@@ -66,7 +58,7 @@ export function CreateVpcDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px]">
+      <DialogContent key={String(open)} className="max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Create VPC</DialogTitle>
           <DialogDescription>

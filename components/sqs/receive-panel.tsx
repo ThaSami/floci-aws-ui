@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Eye, Inbox, Lock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,13 +33,8 @@ export function ReceivePanel({ queue }: { queue: QueueRow }) {
   const waitId = useId();
   const tmId = useId();
 
-  // Reset when navigating between queues.
-  useEffect(() => {
-    setMessages([]);
-    setRemoved(new Set());
-    setPendingDelete(new Set());
-    setPendingReturn(new Set());
-  }, [queue.apiUrl]);
+  // Reset when navigating between queues via key remount.
+  // The key on the root section forces a clean state per queue.
 
   const receive = useReceiveMessages();
   const del = useDeleteMessage();
@@ -137,7 +132,7 @@ export function ReceivePanel({ queue }: { queue: QueueRow }) {
   );
 
   return (
-    <section className="flex flex-col rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
+    <section key={queue.apiUrl} className="flex flex-col rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
       <header className="flex items-center justify-between gap-3 border-b border-[color:var(--border-soft)] px-4 py-2.5">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[color:var(--text)]">
           <Inbox className="size-3.5 text-[color:var(--accent)]" />
@@ -328,7 +323,7 @@ function EmptyReceive() {
       </p>
       <p className="max-w-[40ch] text-[11.5px] text-[color:var(--text-muted)]">
         Press Receive to pull from this queue. In Peek mode the message stays
-        visible to other consumers; in Reserve it's hidden for the visibility
+        visible to other consumers; in Reserve it&apos;s hidden for the visibility
         window.
       </p>
     </div>

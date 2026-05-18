@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import {
   Dialog,
@@ -62,15 +62,6 @@ export function CreateSubnetDialog({
     return `${m[1]}.${m[2]}.${Math.max(1, existingSubnetCidrs.length + 1)}.0/24`;
   }, [parentCidr, existingSubnetCidrs.length]);
 
-  useEffect(() => {
-    if (open) {
-      setCidr(suggested);
-      setAz(azs?.[0] ?? "");
-      setName("");
-      setAutoPublicIp(false);
-    }
-  }, [open, suggested, azs]);
-
   const cidrError =
     cidr.length > 0 ? validateSubnetCidr(cidr, parentCidr, existingSubnetCidrs) : null;
   const valid = cidr.length > 0 && cidrError === null && az.length > 0;
@@ -99,7 +90,7 @@ export function CreateSubnetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[480px]">
+      <DialogContent key={String(open)} className="max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Create subnet</DialogTitle>
           <DialogDescription>

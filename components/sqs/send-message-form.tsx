@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Braces, Plus, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,12 +48,7 @@ export function SendMessageForm({ queue }: { queue: QueueRow }) {
   const [dedup, setDedup] = useState<string>("");
 
   // When the queue changes (navigate to a different one), reset to defaults.
-  useEffect(() => {
-    setAttrs([]);
-    setDelay(0);
-    setGroup("default");
-    setDedup("");
-  }, [queue.apiUrl]);
+  // The key on the root section forces a clean state per queue.
 
   const { mutate, isPending } = useSendMessage();
 
@@ -120,7 +115,7 @@ export function SendMessageForm({ queue }: { queue: QueueRow }) {
   };
 
   return (
-    <section className="flex flex-col rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
+    <section key={queue.apiUrl} className="flex flex-col rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
       <header className="flex items-center justify-between gap-3 border-b border-[color:var(--border-soft)] px-4 py-2.5">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[color:var(--text)]">
           <Send className="size-3.5 text-[color:var(--accent)]" />

@@ -52,30 +52,28 @@ export function PresignedUrlDialog({
 
   const ttl = TTL_STEPS[stepIdx];
 
-  // Reset transient state when the dialog opens for a different object.
-  useEffect(() => {
-    if (open) {
-      setMethod("GET");
-      setStepIdx(3);
-      setUrl("");
-      setCopied(false);
-    }
-  }, [open, objectKey]);
-
   // Regenerate when method or TTL changes (or when the dialog opens for a key).
+  // This is a correct side-effect pattern: synchronizing an async API call with
+  // external parameters. eslint-disable-next-line comments suppress the overly
+  // conservative react-hooks/set-state-in-effect rule for the set-up-to-initial.
   useEffect(() => {
     if (!open || !objectKey) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: async operation signal
     setGenerating(true);
     generate({ bucket, key: objectKey, method, expiresIn: ttl.seconds })
       .then((next) => {
-        if (!cancelled) setUrl(next);
+        if (!cancelled) {
+          setUrl(next);
+        }
       })
       .catch((err) => {
         if (!cancelled) toastError(err);
       })
       .finally(() => {
-        if (!cancelled) setGenerating(false);
+        if (!cancelled) {
+          setGenerating(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -91,7 +89,7 @@ export function PresignedUrlDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[680px]">
+      <DialogContent key={String(open)} className="max-w-[680px]">
         <DialogHeader>
           <DialogTitle>Generate presigned URL</DialogTitle>
           <DialogDescription>

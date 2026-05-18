@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
   MoreHorizontal,
   Pause,
   Play,
-  Power,
   RotateCw,
   Search,
   Server,
@@ -35,17 +34,6 @@ import { toast } from "sonner";
 
 type SortKey = "name" | "id" | "type" | "ami" | "state" | "launchTime" | "publicIp";
 type SortDir = "asc" | "desc";
-
-function fmtDate(d?: Date): string {
-  if (!d) return "—";
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function relTime(d?: Date): string {
   if (!d) return "—";
@@ -272,7 +260,6 @@ function InstanceRowEl({
   onSnippet?: () => void;
 }) {
   const detailHref = `/ec2?instance=${encodeURIComponent(inst.id)}`;
-  const token = stateToStatusToken(inst.state);
 
   return (
     <tr

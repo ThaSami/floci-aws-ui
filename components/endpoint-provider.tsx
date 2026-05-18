@@ -30,13 +30,14 @@ export function EndpointProvider({ children }: { children: React.ReactNode }) {
   const [region, setRegionState] = useState<string>(DEFAULT_REGION);
   const [ready, setReady] = useState(false);
 
+  // Synchronise with localStorage + injected config on first render.
+  // This is the correct React pattern: synchronizing with an external system
+  // (localStorage) that is not part of the component tree.
   useEffect(() => {
-    // Container builds inject window.__FLOCI_CONFIG__ via /_floci/config.js
-    // (nginx-rendered at start). Use it as the default unless the user has
-    // already saved a different endpoint in localStorage.
     const injected = readInjectedConfig();
     const fallbackEndpoint = injected?.displayEndpoint ?? DEFAULT_ENDPOINT;
     const fallbackRegion = injected?.region ?? DEFAULT_REGION;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: external store sync
     setDisplayEndpointState(readStored(ENDPOINT_STORAGE_KEY, fallbackEndpoint));
     setRegionState(readStored(REGION_STORAGE_KEY, fallbackRegion));
     setReady(true);

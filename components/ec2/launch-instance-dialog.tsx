@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -39,25 +39,6 @@ export function LaunchInstanceDialog({
   const { data: images } = useImages();
   const { data: securityGroups } = useSecurityGroups();
 
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setAmiId(AMI_CATALOG[0].id);
-      setInstanceType(EC2_INSTANCE_TYPES[0]);
-      setSecurityGroupId("");
-      setKeyName("");
-      setUserData("");
-    }
-  }, [open]);
-
-  // Default security group to sg-default if available
-  const defaultSg = securityGroups?.find((sg) => sg.name === "default" || sg.id === "sg-default");
-  useEffect(() => {
-    if (open && defaultSg && !securityGroupId) {
-      setSecurityGroupId(defaultSg.id);
-    }
-  }, [open, defaultSg, securityGroupId]);
-
   const valid = name.trim().length > 0;
 
   const submit = () => {
@@ -86,7 +67,7 @@ export function LaunchInstanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[520px]">
+      <DialogContent key={String(open)} className="max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Launch instance</DialogTitle>
           <DialogDescription>

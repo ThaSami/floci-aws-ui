@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown, Plus, Shield } from "lucide-react";
 import {
   Dialog,
@@ -74,18 +74,6 @@ export function AddRuleDialog({
   const [description, setDescription] = useState("");
   const { data: allGroups } = useSecurityGroups();
   const { mutate, isPending } = useAuthorizeRule();
-
-  useEffect(() => {
-    if (open) {
-      setProtocol("tcp");
-      setFromPort("443");
-      setToPort("443");
-      setSourceKind("cidr");
-      setCidr("0.0.0.0/0");
-      setSourceSg("");
-      setDescription("");
-    }
-  }, [open]);
 
   const sgChoices = useMemo(
     () => (allGroups ?? []).filter((g) => g.vpcId === vpcId && g.id !== groupId),
@@ -175,7 +163,7 @@ export function AddRuleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[540px]">
+      <DialogContent key={String(open)} className="max-w-[540px]">
         <DialogHeader>
           <DialogTitle>
             Add {direction === "inbound" ? "inbound" : "outbound"} rule

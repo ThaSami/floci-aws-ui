@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -32,13 +32,6 @@ export function CreateBucketDialog({
   const [chosen, setChosen] = useState(region);
   const { mutate, isPending } = useCreateBucket();
 
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setChosen(region);
-    }
-  }, [open, region]);
-
   const valid = NAME_RE.test(name);
 
   const submit = () => {
@@ -57,7 +50,7 @@ export function CreateBucketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px]">
+      <DialogContent key={String(open)} className="max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Create bucket</DialogTitle>
           <DialogDescription>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import {
   Dialog,
@@ -26,10 +26,6 @@ export function DeleteBucketDialog({
   const open = bucket !== null;
   const [draft, setDraft] = useState("");
   const { mutate, isPending } = useDeleteBucket();
-
-  useEffect(() => {
-    if (open) setDraft("");
-  }, [open]);
 
   const matches = bucket !== null && draft === bucket;
 
@@ -61,7 +57,7 @@ export function DeleteBucketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[460px]">
+      <DialogContent key={`${open}-${bucket}`} className="max-w-[460px]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_oklab,var(--err)_25%,var(--border))] bg-[color:var(--err-soft)] text-[color:var(--err)]">

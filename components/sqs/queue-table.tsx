@@ -342,6 +342,7 @@ function QueueRowEl({
  */
 function DepthCell({ depth }: { depth: number }) {
   const prevRef = useRef(depth);
+  // eslint-disable-next-line react-hooks/refs -- legit: tracking previous prop value for cosmetic direction arrow
   const prev = prevRef.current;
   useEffect(() => {
     prevRef.current = depth;

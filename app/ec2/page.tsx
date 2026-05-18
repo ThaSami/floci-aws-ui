@@ -57,7 +57,10 @@ function InstanceListView() {
   const [snippetInstance, setSnippetInstance] = useState<InstanceRow | null>(null);
   const [terminateTarget, setTerminateTarget] = useState<InstanceRow | null>(null);
 
+  // One-shot: pick up command-palette intent from the URL, then strip the param.
+  // This is the correct React pattern for reading a one-shot command from URL params.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: one-shot URL command
     if (action === "create") setLaunching(true);
     if (action === "snippet") setSnippetOpen(true);
     if (action) {

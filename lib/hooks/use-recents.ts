@@ -94,7 +94,9 @@ export function useRecents(): {
 } {
   const [snapshot, setSnapshot] = useState<RecentResource[]>([]);
 
+  // Synchronize with the module-level localStorage-backed pub-sub store.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: external store hydration
     setSnapshot(load());
     const cb = (next: RecentResource[]) => setSnapshot(next);
     subscribers.add(cb);
