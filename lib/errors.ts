@@ -175,12 +175,52 @@ export function mapError(err: unknown): FlociErrorView {
       };
     }
 
+    if (code === "InvalidRouteTableID.NotFound") {
+      return {
+        title: "Route table not found",
+        description: msg,
+        hint: "The route table may have been deleted. Refresh the list to verify.",
+      };
+    }
+
+    if (code === "InvalidInternetGatewayID.NotFound") {
+      return {
+        title: "Internet gateway not found",
+        description: msg,
+        hint: "The IGW may have been deleted. Refresh the list to verify.",
+      };
+    }
+
+    if (code === "RouteAlreadyExists") {
+      return {
+        title: "Route already exists",
+        description: msg,
+        hint: "A route for this destination CIDR already exists in this table. Delete it first if you want to change the target.",
+      };
+    }
+
+    if (code === "InvalidRoute.NotFound") {
+      return {
+        title: "Route not found",
+        description: msg,
+        hint: "The route may have already been deleted. Try refreshing the detail page.",
+      };
+    }
+
+    if (code === "Resource.AlreadyAssociated") {
+      return {
+        title: "Subnet already associated",
+        description: msg,
+        hint: "This subnet is explicitly associated to another route table. The Associate dialog chains a disassociate + re-associate for you.",
+      };
+    }
+
     if (code === "DependencyViolation") {
       return {
         title: "Resource is still in use",
         description: msg,
         hint:
-          "VPCs refuse to delete while subnets, security groups, or instances are attached. Subnets refuse while in-use ENIs remain (running instances, NAT gateways, load balancers). Remove dependents first.",
+          "Route tables refuse to delete while subnets are still associated. IGWs refuse to delete while attached to a VPC. Detach / disassociate first.",
       };
     }
 

@@ -49,6 +49,8 @@ export interface SnippetContext {
   availabilityZone?: string;
   /** EC2 — subnet CIDR for create-subnet examples (distinct from parent VPC `cidr`). */
   subnetCidr?: string;
+  /** EC2 — subnet id for association snippets. */
+  subnetId?: string;
   /** EC2 — route table id (rtb-…) for route-table snippets. */
   rtId?: string;
   /** EC2 — internet gateway id (igw-…) for IGW snippets. */
