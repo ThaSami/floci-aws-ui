@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import {
   Dialog,
@@ -49,18 +49,33 @@ export function CreateSubnetDialog({
   existingSubnetCidrs: string[];
 }) {
   const { data: azs } = useAvailabilityZones();
-  const [cidr, setCidr] = useState("");
-  const [az, setAz] = useState("");
-  const [name, setName] = useState("");
-  const [autoPublicIp, setAutoPublicIp] = useState(false);
-  const { mutate, isPending } = useCreateSubnet();
 
-  // Suggest a sensible default CIDR (parent + .1.0/24) and AZ.
+  // Suggest a sensible default CIDR (parent + .N.0/24 where N is the next
+  // free octet given how many subnets already exist).
   const suggested = useMemo(() => {
     const m = /^(\d+)\.(\d+)\./.exec(parentCidr);
     if (!m) return "";
     return `${m[1]}.${m[2]}.${Math.max(1, existingSubnetCidrs.length + 1)}.0/24`;
   }, [parentCidr, existingSubnetCidrs.length]);
+
+  // Lazy initializers — `key={String(open)}` on DialogContent below forces a
+  // remount on each open, so these re-evaluate with the current `suggested`
+  // and `azs` snapshot each time the user pops the dialog.
+  const [cidr, setCidr] = useState(() => suggested);
+  const [az, setAz] = useState(() => azs?.[0] ?? "");
+  const [name, setName] = useState("");
+  const [autoPublicIp, setAutoPublicIp] = useState(false);
+  const { mutate, isPending } = useCreateSubnet();
+
+  // AZ data is loaded async via TanStack Query (5-min staleTime). If the
+  // dialog opens before the first DescribeAvailabilityZones returns, the
+  // lazy initializer above sees `azs === undefined`; this effect fills the
+  // default once the data arrives — but only if the user hasn't picked yet,
+  // so we don't clobber their choice.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: first-fill from async data
+    if (!az && azs && azs.length > 0) setAz(azs[0]);
+  }, [azs, az]);
 
   const cidrError =
     cidr.length > 0 ? validateSubnetCidr(cidr, parentCidr, existingSubnetCidrs) : null;
