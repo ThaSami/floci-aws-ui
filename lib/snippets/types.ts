@@ -37,6 +37,18 @@ export interface SnippetContext {
   amiId?: string;
   /** EC2 instance type. */
   instanceType?: string;
+  /** EC2 — VPC id (vpc-…) for VPC-scoped snippets. */
+  vpcId?: string;
+  /** EC2 — security group id (sg-…) for SG snippets. */
+  sgId?: string;
+  /** EC2 — security group name, useful in CLI examples. */
+  sgName?: string;
+  /** EC2 — CIDR block for create-vpc / authorize-ingress examples. */
+  cidr?: string;
+  /** EC2 — availability zone for create-subnet examples. */
+  availabilityZone?: string;
+  /** EC2 — subnet CIDR for create-subnet examples (distinct from parent VPC `cidr`). */
+  subnetCidr?: string;
 }
 
 export interface SnippetTopic {

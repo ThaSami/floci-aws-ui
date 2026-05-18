@@ -32,5 +32,6 @@ echo "→ Seeding ${ENDPOINT}"
 FLOCI_ENDPOINT="$ENDPOINT" node scripts/seed-buckets.mjs
 FLOCI_ENDPOINT="$ENDPOINT" node scripts/seed-objects.mjs
 FLOCI_ENDPOINT="$ENDPOINT" node scripts/seed-queues.mjs
+FLOCI_ENDPOINT="$ENDPOINT" node scripts/seed-networking.mjs
 FLOCI_ENDPOINT="$ENDPOINT" node scripts/seed-ec2.mjs
 echo "✓ Seed complete."

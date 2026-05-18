@@ -7,9 +7,11 @@ import {
   HardDrive,
   MessageSquare,
   Moon,
+  Network,
   Plus,
   Send,
   Server,
+  Shield,
   Sparkles,
   Sun,
   Terminal,
@@ -45,7 +47,17 @@ function hrefFor(r: RecentResource): string {
   if (r.kind === "instance") {
     return `/ec2?instance=${encodeURIComponent(r.name)}`;
   }
+  if (r.kind === "vpc") return `/vpc?vpc=${encodeURIComponent(r.name)}`;
+  if (r.kind === "sg") return `/security-groups?sg=${encodeURIComponent(r.name)}`;
   return `/sqs?queue=${encodeURIComponent(r.name)}`;
+}
+
+function recentMeta(r: RecentResource): { Icon: typeof HardDrive; label: string } {
+  if (r.kind === "bucket") return { Icon: HardDrive, label: "S3 bucket" };
+  if (r.kind === "queue") return { Icon: MessageSquare, label: "SQS queue" };
+  if (r.kind === "vpc") return { Icon: Network, label: "VPC" };
+  if (r.kind === "instance") return { Icon: Server, label: "EC2 instance" };
+  return { Icon: Shield, label: "Security group" };
 }
 
 export function CommandPalette({
@@ -103,13 +115,8 @@ export function CommandPalette({
           <>
             <CommandGroup heading="Recent">
               {recentsView.map((r) => {
-                const Icon =
-                  r.kind === "bucket"
-                    ? HardDrive
-                    : r.kind === "instance"
-                      ? Server
-                      : MessageSquare;
-                const meta = `${r.kind === "bucket" ? "S3 bucket" : r.kind === "instance" ? "EC2 instance" : "SQS queue"} · ${relTime(r.visitedAt)}`;
+                const { Icon, label } = recentMeta(r);
+                const meta = `${label} · ${relTime(r.visitedAt)}`;
                 return (
                   <CommandItem
                     key={`${r.kind}:${r.name}`}
@@ -223,7 +230,11 @@ export function CommandPalette({
                       ? "/sqs"
                       : s.slug === "ec2"
                         ? "/ec2"
-                        : `/services/${s.slug}`,
+                        : s.slug === "vpc"
+                          ? "/vpc"
+                          : s.slug === "security-groups"
+                            ? "/security-groups"
+                            : `/services/${s.slug}`,
                 )
               }
             >

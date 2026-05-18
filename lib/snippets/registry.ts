@@ -7,6 +7,12 @@ const keyOrDefault = (ctx: SnippetContext) =>
 const queueName = (ctx: SnippetContext) => ctx.queueName ?? "my-queue";
 const queueUrl = (ctx: SnippetContext) =>
   ctx.queueUrl ?? `${ctx.endpoint}/000000000000/${queueName(ctx)}`;
+const vpcCidr = (ctx: SnippetContext) => ctx.cidr ?? "10.0.0.0/16";
+const vpcIdOrPlaceholder = (ctx: SnippetContext) => ctx.vpcId ?? "vpc-xxxxxxxx";
+const subnetCidr = (ctx: SnippetContext) => ctx.subnetCidr ?? "10.0.1.0/24";
+const az = (ctx: SnippetContext) => ctx.availabilityZone ?? `${ctx.region}a`;
+const sgId = (ctx: SnippetContext) => ctx.sgId ?? "sg-xxxxxxxx";
+const sgName = (ctx: SnippetContext) => ctx.sgName ?? "my-sg";
 
 const instanceId = (ctx: SnippetContext) => ctx.instanceId ?? "i-1234567890abcdef0";
 const amiId = (ctx: SnippetContext) => ctx.amiId ?? "ami-amazonlinux2023";
@@ -657,6 +663,331 @@ ec2.terminateInstances(TerminateInstancesRequest.builder()
   },
 };
 
+
+// --- EC2 (VPC + Security Groups) -------------------------------------------
+
+const vpcList: SnippetTopic = {
+  id: "vpc-list",
+  group: "EC2",
+  label: "List VPCs",
+  description: "Show every VPC in this region — Floci provisions vpc-default lazily.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+for v in ec2.describe_vpcs()["Vpcs"]:
+    print(v["VpcId"], v["CidrBlock"], "default" if v["IsDefault"] else "")
+`,
+    "js-v3": (ctx) => `import { EC2Client, DescribeVpcsCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new DescribeVpcsCommand({}));
+res.Vpcs?.forEach((v) =>
+  console.log(v.VpcId, v.CidrBlock, v.IsDefault ? "default" : ""),
+);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.describeVpcs().vpcs().forEach(v ->
+    System.out.println(v.vpcId() + " " + v.cidrBlock() + (v.isDefault() ? " default" : "")));
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 describe-vpcs`,
+  },
+};
+
+const vpcCreate: SnippetTopic = {
+  id: "vpc-create",
+  group: "EC2",
+  label: "Create VPC",
+  description: "Provision a new VPC with the given IPv4 CIDR block.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.create_vpc(CidrBlock="${vpcCidr(ctx)}")
+print(resp["Vpc"]["VpcId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateVpcCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new CreateVpcCommand({ CidrBlock: "${vpcCidr(ctx)}" }));
+console.log(res.Vpc?.VpcId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.CreateVpcRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String id = ec2.createVpc(CreateVpcRequest.builder()
+        .cidrBlock("${vpcCidr(ctx)}")
+        .build())
+    .vpc()
+    .vpcId();
+System.out.println(id);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-vpc \\
+  --cidr-block ${vpcCidr(ctx)}`,
+  },
+};
+
+const subnetCreate: SnippetTopic = {
+  id: "subnet-create",
+  group: "EC2",
+  label: "Create subnet",
+  description: "Carve address space inside an existing VPC and pin it to an AZ.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.create_subnet(
+    VpcId="${vpcIdOrPlaceholder(ctx)}",
+    CidrBlock="${subnetCidr(ctx)}",
+    AvailabilityZone="${az(ctx)}",
+)
+print(resp["Subnet"]["SubnetId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateSubnetCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new CreateSubnetCommand({
+  VpcId: "${vpcIdOrPlaceholder(ctx)}",
+  CidrBlock: "${subnetCidr(ctx)}",
+  AvailabilityZone: "${az(ctx)}",
+}));
+console.log(res.Subnet?.SubnetId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.CreateSubnetRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String id = ec2.createSubnet(CreateSubnetRequest.builder()
+        .vpcId("${vpcIdOrPlaceholder(ctx)}")
+        .cidrBlock("${subnetCidr(ctx)}")
+        .availabilityZone("${az(ctx)}")
+        .build())
+    .subnet()
+    .subnetId();
+System.out.println(id);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-subnet \\
+  --vpc-id ${vpcIdOrPlaceholder(ctx)} \\
+  --cidr-block ${subnetCidr(ctx)} \\
+  --availability-zone ${az(ctx)}`,
+  },
+};
+
+const sgList: SnippetTopic = {
+  id: "sg-list",
+  group: "EC2",
+  label: "List security groups",
+  description: "Show every security group, including rule counts per group.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+for g in ec2.describe_security_groups()["SecurityGroups"]:
+    print(g["GroupId"], g["GroupName"], g["VpcId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, DescribeSecurityGroupsCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new DescribeSecurityGroupsCommand({}));
+res.SecurityGroups?.forEach((g) =>
+  console.log(g.GroupId, g.GroupName, g.VpcId),
+);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.describeSecurityGroups().securityGroups().forEach(g ->
+    System.out.println(g.groupId() + " " + g.groupName() + " " + g.vpcId()));
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 describe-security-groups`,
+  },
+};
+
+const sgAuthorizeIngress: SnippetTopic = {
+  id: "sg-authorize-ingress",
+  group: "EC2",
+  label: "Add inbound rule",
+  description:
+    "Authorize an inbound rule on a security group. Floci stores the rule but does not enforce it at the network level.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+ec2.authorize_security_group_ingress(
+    GroupId="${sgId(ctx)}",
+    IpPermissions=[
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "HTTPS from anywhere"}],
+        }
+    ],
+)
+`,
+    "js-v3": (ctx) => `import {
+  EC2Client,
+  AuthorizeSecurityGroupIngressCommand,
+} from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+await ec2.send(new AuthorizeSecurityGroupIngressCommand({
+  GroupId: "${sgId(ctx)}",
+  IpPermissions: [
+    {
+      IpProtocol: "tcp",
+      FromPort: 443,
+      ToPort: 443,
+      IpRanges: [{ CidrIp: "0.0.0.0/0", Description: "HTTPS from anywhere" }],
+    },
+  ],
+}));
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.*;
+
+import java.net.URI;
+import java.util.List;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.authorizeSecurityGroupIngress(AuthorizeSecurityGroupIngressRequest.builder()
+    .groupId("${sgId(ctx)}")
+    .ipPermissions(IpPermission.builder()
+        .ipProtocol("tcp")
+        .fromPort(443)
+        .toPort(443)
+        .ipRanges(IpRange.builder()
+            .cidrIp("0.0.0.0/0")
+            .description("HTTPS from anywhere")
+            .build())
+        .build())
+    .build());
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 authorize-security-group-ingress \\
+  --group-id ${sgId(ctx)} \\
+  --ip-permissions IpProtocol=tcp,FromPort=443,ToPort=443,IpRanges='[{CidrIp=0.0.0.0/0,Description="HTTPS from anywhere"}]'
+
+# Group name for reference: ${sgName(ctx)}`,
+  },
+};
+
+
 export const SNIPPET_TOPICS: SnippetTopic[] = [
   s3ListBuckets,
   s3ListObjects,
@@ -667,6 +998,11 @@ export const SNIPPET_TOPICS: SnippetTopic[] = [
   ec2RunInstances,
   ec2DescribeInstances,
   ec2TerminateInstances,
+  vpcList,
+  vpcCreate,
+  subnetCreate,
+  sgList,
+  sgAuthorizeIngress,
 ];
 
 export function getSnippetTopic(id: string): SnippetTopic | undefined {

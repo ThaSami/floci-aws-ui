@@ -4,7 +4,7 @@ A beautiful, fast browser client for [Floci](https://github.com/floci-io/floci) 
 
 Drop it next to Floci in `docker compose up` and your local S3 buckets, SQS queues, and EC2 instances appear in your browser at `http://localhost:8080`. No cloud account, no quota, no cost.
 
-> **Status:** Early MVP. S3, SQS, and EC2 are fully wired; every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
+> **Status:** Early MVP. S3, SQS, VPC, Security Groups, and EC2 are fully wired; every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
 
 ---
 
@@ -45,6 +45,7 @@ npm run seed:buckets            # 6 buckets in mixed regions
 npm run seed:objects            # ~70 objects with a mix of types and depths
 npm run seed:queues             # 7 queues (Standard + FIFO + DLQ pair)
 npm run seed:ec2                # 5 EC2 instances (mixed AMIs and types)
+npm run seed:networking         # default VPC + custom VPC + 4 SGs with realistic rule sets
 ```
 
 ## Architecture at a glance
@@ -121,6 +122,8 @@ The MVP is intentionally **two beautiful screens, polished placeholders for ever
 | S3 — buckets, objects, upload (multipart), presigned URLs | ✅ |
 | SQS — queues, send / receive / peek, DLQ + redrive | ✅ |
 | EC2 — instances, launch, lifecycle, tags, snippets | ✅ |
+| VPC — list / detail with subnets, create / delete, default-VPC nudge | ✅ |
+| Security Groups — list / detail with inbound + outbound rule editor, api-only enforcement pill | ✅ |
 | Polish — SDK snippet dialog, empty states, command palette, tests | ✅ |
 | Distribution — Docker image, compose, docs | ✅ (you are here) |
 | CI — Actions for build / lint / test / image publish | next |

@@ -150,3 +150,74 @@ runtime lacks it.
 **What Floci does:** Types appear to be cosmetic — no cgroup CPU or memory limits are applied in our testing.
 
 **How Floci UI handles it:** The launch form and Floci internals tab both note: "Instance types are cosmetic in Floci — no CPU or memory limits are currently enforced."
+## Security group rules are stored but not enforced
+
+**What real AWS does:** Security groups act as a virtual firewall. Inbound
+and outbound rules are enforced at the network level — instances cannot
+exchange traffic that doesn't pass a matching rule.
+
+**What Floci does:** Floci stores SG rules over the EC2 API and returns
+them faithfully via `DescribeSecurityGroups`, but does **not** filter any
+network traffic based on them. Docker bridge networking handles
+container-to-container connectivity directly.
+
+**How Floci UI handles it:** Every rule in
+[`components/security-groups/sg-rule-table.tsx`](./components/security-groups/sg-rule-table.tsx)
+renders with an `api-only` pill (with tooltip explaining the divergence).
+The SG detail page closes with a warn-soft "Floci internals" strip that
+spells out "Rules are stored, not enforced." The Add Rule dialog notes the
+same. Users who want network enforcement need real AWS — Floci is
+intentionally a metadata-fidelity emulator, not a packet-filter.
+
+## VPCs and subnets are API metadata only
+
+**What real AWS does:** VPCs partition a regional network; subnets carve
+AZ-pinned address space; route tables and IGWs control where traffic flows.
+All of it is enforced.
+
+**What Floci does:** Stores all of the above as API objects. Container
+networking ignores them entirely — instances in different "VPCs" remain
+reachable to each other via the Docker bridge.
+
+**How Floci UI handles it:**
+[`components/vpc/vpc-detail.tsx`](./components/vpc/vpc-detail.tsx) closes
+with a "Floci internals" strip that explains the situation and links to the
+Floci docs. Subnet write operations (`CreateSubnet`, `DeleteSubnet`) are
+deferred to v0.3 — read-only listing is enough to verify IaC parity for
+MVP.
+
+## Default VPC provisions lazily on first regional use
+
+**What real AWS does:** Default VPC, default subnets, default IGW, default
+SG all exist from account-creation.
+
+**What Floci does:** Calls them into being on first EC2 / VPC API call in
+a region — `vpc-default` (`172.31.0.0/16`), three subnets across AZs a/b/c,
+default SG, default IGW. Users hitting `DescribeVpcs` against a fresh
+region see an empty list until something triggers provisioning.
+
+**How Floci UI handles it:** The `/vpc` empty state nudges the user with
+two CTAs: "Provision default VPC" (calls `CreateDefaultVpc`) and "Create
+custom VPC" (opens the create dialog). Both CLI invocations show under the
+empty state verbatim. We never auto-call `CreateDefaultVpc` on a GET-style
+list render — keeps the "GET = safe" mental model honest.
+
+## Subnet creation is API metadata only
+
+**What real AWS does:** `CreateSubnet` carves AZ-pinned address space inside
+a VPC and the AZ pinning is enforced — instances launched into a subnet end
+up on hardware in that AZ, with the subnet's CIDR for their primary ENI.
+
+**What Floci does:** Stores the subnet object — `SubnetId`, `CidrBlock`,
+`AvailabilityZone`, `MapPublicIpOnLaunch`, tags — and returns it faithfully
+via `DescribeSubnets`. Does **not** create a real network namespace, does
+not enforce the CIDR, and Docker containers ignore the AZ field entirely.
+
+**How Floci UI handles it:**
+[`components/vpc/create-subnet-dialog.tsx`](./components/vpc/create-subnet-dialog.tsx)
+performs CIDR-within-CIDR + overlap validation client-side
+([`lib/floci/cidr.ts`](./lib/floci/cidr.ts), unit-tested in
+`tests/cidr.test.ts`) so the API call doesn't fail noisily, and matches
+AWS's /16…/28 prefix range. The VPC detail's "Floci internals" strip
+already calls out that subnets are metadata-only — the create dialog
+inherits that framing without repeating it.

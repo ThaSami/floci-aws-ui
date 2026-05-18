@@ -122,6 +122,86 @@ export function mapError(err: unknown): FlociErrorView {
       };
     }
 
+    // --- EC2 (VPC + Security Groups) ---------------------------------------
+
+    if (code === "InvalidVpcID.NotFound") {
+      return {
+        title: "VPC not found",
+        description: msg,
+        hint:
+          "This region may not have provisioned the default VPC yet — Floci does that lazily on first regional use.",
+      };
+    }
+
+    if (code === "InvalidGroup.NotFound" || code === "InvalidGroupId.NotFound") {
+      return {
+        title: "Security group not found",
+        description: msg,
+      };
+    }
+
+    if (code === "InvalidGroup.Duplicate") {
+      return {
+        title: "Group name already in use",
+        description: msg,
+        hint:
+          "Security group names are unique per VPC. Pick another name, or scope to a different VPC.",
+      };
+    }
+
+    if (code === "InvalidGroup.Reserved") {
+      return {
+        title: "Reserved group name",
+        description: msg,
+        hint: "Names like `default` are reserved by AWS / Floci — pick something else.",
+      };
+    }
+
+    if (code === "InvalidPermission.Duplicate") {
+      return {
+        title: "Rule already exists",
+        description: msg,
+        hint:
+          "AuthorizeSecurityGroupIngress / Egress is not idempotent — the matching rule is already on this group.",
+      };
+    }
+
+    if (code === "InvalidPermission.Malformed") {
+      return {
+        title: "Rule fields don't validate",
+        description: msg,
+        hint:
+          "Check protocol / port-range / source combinations. For ICMP, FromPort is the type and ToPort is the code.",
+      };
+    }
+
+    if (code === "DependencyViolation") {
+      return {
+        title: "Resource is still in use",
+        description: msg,
+        hint:
+          "VPCs refuse to delete while subnets, security groups, or instances are attached. Subnets refuse while in-use ENIs remain (running instances, NAT gateways, load balancers). Remove dependents first.",
+      };
+    }
+
+    if (code === "InvalidSubnet.Conflict") {
+      return {
+        title: "Subnet CIDR conflicts with an existing subnet",
+        description: msg,
+        hint:
+          "Two subnets in the same VPC can't overlap. Pick a non-overlapping range — the UI's CIDR field validates this before submit.",
+      };
+    }
+
+    if (code === "InvalidParameterValue") {
+      return {
+        title: "Invalid parameter",
+        description: msg,
+        hint:
+          "For subnets this usually means the CIDR isn't inside the parent VPC, the prefix is outside /16…/28, or the AZ doesn't exist in this region.",
+      };
+    }
+
     return { title: code ?? "Unexpected error", description: msg };
   }
 
