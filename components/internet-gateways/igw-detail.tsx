@@ -14,13 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useInternetGatewayDetail } from "@/lib/hooks/use-internet-gateway-detail";
-import { useDeleteInternetGateway } from "@/lib/hooks/use-internet-gateways";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { SdkSnippetDialog } from "@/components/common/sdk-snippet-dialog";
 import { DeleteIgwDialog } from "@/components/internet-gateways/delete-igw-dialog";

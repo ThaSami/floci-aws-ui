@@ -139,7 +139,7 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
               })
             }
           />
-          <VpcCrossRefs vpcId={data.id} igws={igwData} routeTables={rtData} />
+          <VpcCrossRefs igws={igwData} routeTables={rtData} />
           <TagsSection tags={data.tags} />
           <FlociInternalsStrip />
         </div>
@@ -454,11 +454,9 @@ function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => void })
 }
 
 function VpcCrossRefs({
-  vpcId,
   igws,
   routeTables,
 }: {
-  vpcId: string;
   igws?: import("@/lib/hooks/use-internet-gateways").IgwRow[];
   routeTables?: import("@/lib/hooks/use-route-tables").RtRow[];
 }) {

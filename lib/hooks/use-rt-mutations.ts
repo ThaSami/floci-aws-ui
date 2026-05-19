@@ -5,6 +5,7 @@ import {
   DeleteRouteCommand,
   AssociateRouteTableCommand,
   DisassociateRouteTableCommand,
+  CreateRouteCommandInput,
 } from "@aws-sdk/client-ec2";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEc2Client } from "@/lib/aws/ec2";
@@ -27,7 +28,7 @@ export function useCreateRoute() {
       targetKind: "igw" | "instance" | "eni";
       targetId: string;
     }) => {
-      const params: Record<string, unknown> = {
+      const params: CreateRouteCommandInput = {
         RouteTableId: routeTableId,
         DestinationCidrBlock: destinationCidr,
       };
@@ -35,7 +36,7 @@ export function useCreateRoute() {
       else if (targetKind === "instance") params.InstanceId = targetId;
       else if (targetKind === "eni") params.NetworkInterfaceId = targetId;
 
-      await ec2.send(new CreateRouteCommand(params as any));
+      await ec2.send(new CreateRouteCommand(params));
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: [RT_KEY_PREFIX, "route-table", vars.routeTableId] });

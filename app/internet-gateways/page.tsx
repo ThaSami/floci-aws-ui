@@ -17,8 +17,7 @@ import {
   type IgwRow,
 } from "@/lib/hooks/use-internet-gateways";
 import { useEndpoint } from "@/components/endpoint-provider";
-import { mapError, toastError } from "@/lib/errors";
-import { toast } from "sonner";
+import { mapError } from "@/lib/errors";
 
 export default function InternetGatewaysPage() {
   return (

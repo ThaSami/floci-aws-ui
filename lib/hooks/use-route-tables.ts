@@ -5,8 +5,6 @@ import {
   DeleteRouteTableCommand,
   DescribeRouteTablesCommand,
   type Tag,
-  type Route,
-  type RouteTable,
 } from "@aws-sdk/client-ec2";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEc2Client } from "@/lib/aws/ec2";

@@ -66,8 +66,8 @@ export function AssociateSubnetDialog({
         },
         onError: (err) => {
           // Handle AlreadyAssociated → chain disassociate
-          const code =
-            (err as any)?.Code ?? (err as any)?.name ?? "";
+          const e = err as { Code?: string; name?: string };
+          const code = e?.Code ?? e?.name ?? "";
           if (
             code === "Resource.AlreadyAssociated" ||
             code === "Resource.AlreadyAssociated"

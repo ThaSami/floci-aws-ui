@@ -15,17 +15,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useRouteTableDetail } from "@/lib/hooks/use-route-table-detail";
-import { useDeleteRouteTable } from "@/lib/hooks/use-route-tables";
 import {
-  useCreateRoute,
   useDeleteRoute,
-  useAssociateRouteTable,
   useDisassociateRouteTable,
 } from "@/lib/hooks/use-rt-mutations";
 import { useEndpoint } from "@/components/endpoint-provider";
@@ -44,7 +36,6 @@ export function RtDetail({ rtId }: { rtId: string }) {
   const router = useRouter();
   const { displayEndpoint, region } = useEndpoint();
   const { data, isPending, isError, error, refetch, isFetching } = useRouteTableDetail(rtId);
-  const deleteRtMut = useDeleteRouteTable();
   const deleteRouteMut = useDeleteRoute();
   const disassocMut = useDisassociateRouteTable();
 
@@ -309,7 +300,7 @@ function FlociInternalsStrip() {
           <strong className="text-[color:color-mix(in_oklab,var(--warn)_60%,var(--text))]">
             does not enforce them
           </strong>{" "}
-          — Docker bridge networking ignores route tables. The "make subnet public" recipe works
+          — Docker bridge networking ignores route tables. The {'"'}make subnet public{'"'} recipe works
           in the UI exactly as in real AWS, but Floci-side, all subnets are equally reachable.
         </p>
       </div>

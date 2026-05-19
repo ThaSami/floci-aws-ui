@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Cable } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RtAssociation } from "@/lib/hooks/use-route-table-detail";

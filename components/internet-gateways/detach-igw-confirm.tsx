@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+
 import { Cable } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDetachInternetGateway } from "@/lib/hooks/use-internet-gateways";
@@ -18,7 +18,6 @@ export function DetachIgwConfirm({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [confirmed, setConfirmed] = useState(false);
   const detach = useDetachInternetGateway();
 
   if (!open) return null;

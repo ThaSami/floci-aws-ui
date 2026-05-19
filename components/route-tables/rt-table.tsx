@@ -12,8 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { RtRow } from "@/lib/hooks/use-route-tables";
-import { cn } from "@/lib/utils";
-
 type SortKey = "id" | "name" | "vpc" | "routes" | "associations";
 type SortDir = "asc" | "desc";
 

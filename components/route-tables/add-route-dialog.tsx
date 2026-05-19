@@ -63,6 +63,7 @@ export function AddRouteDialog({
   const [validCidr, setValidCidr] = useState(true);
   useEffect(() => {
     if (destinationCidr.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValidCidr(true);
       return;
     }
