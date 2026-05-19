@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Dialog,
@@ -38,6 +38,18 @@ export function LaunchInstanceDialog({
   const { mutate, isPending } = useLaunchInstance();
   const { data: images } = useImages();
   const { data: securityGroups } = useSecurityGroups();
+
+  // Pre-select the `default` security group once SGs load — but only if the
+  // user hasn't already picked one. Matches the AWS Console's "launch
+  // instance" defaulting.
+  useEffect(() => {
+    if (securityGroupId || !securityGroups) return;
+    const defaultSg = securityGroups.find(
+      (sg) => sg.name === "default" || sg.id === "sg-default",
+    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legit: first-fill from async data
+    if (defaultSg) setSecurityGroupId(defaultSg.id);
+  }, [securityGroups, securityGroupId]);
 
   const valid = name.trim().length > 0;
 
