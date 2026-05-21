@@ -18,6 +18,12 @@ const instanceId = (ctx: SnippetContext) => ctx.instanceId ?? "i-1234567890abcde
 const amiId = (ctx: SnippetContext) => ctx.amiId ?? "ami-amazonlinux2023";
 const instanceType = (ctx: SnippetContext) => ctx.instanceType ?? "t2.micro";
 
+const rtId = (ctx: SnippetContext) => ctx.rtId ?? "rtb-xxxxxxxx";
+const igwId = (ctx: SnippetContext) => ctx.igwId ?? "igw-xxxxxxxx";
+const routeDest = (ctx: SnippetContext) => ctx.routeDestination ?? "0.0.0.0/0";
+const routeTarget = (ctx: SnippetContext) => ctx.routeTarget ?? { kind: "igw", id: "igw-xxxxxxxx" };
+const subnetIdOrPlaceholder = (ctx: SnippetContext) => ctx.subnetId ?? "subnet-xxxxxxxx";
+
 // --- S3 ---------------------------------------------------------------------
 
 const s3ListBuckets: SnippetTopic = {
@@ -988,6 +994,330 @@ ec2.authorizeSecurityGroupIngress(AuthorizeSecurityGroupIngressRequest.builder()
 };
 
 
+const routeTableCreate: SnippetTopic = {
+  id: "route-table-create",
+  group: "EC2",
+  label: "Create route table",
+  description: "Create a custom route table inside an existing VPC.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.create_route_table(VpcId="${vpcIdOrPlaceholder(ctx)}")
+print(resp["RouteTable"]["RouteTableId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateRouteTableCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new CreateRouteTableCommand({
+  VpcId: "${vpcIdOrPlaceholder(ctx)}",
+}));
+console.log(res.RouteTable?.RouteTableId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.CreateRouteTableRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String id = ec2.createRouteTable(CreateRouteTableRequest.builder()
+        .vpcId("${vpcIdOrPlaceholder(ctx)}")
+        .build())
+    .routeTable()
+    .routeTableId();
+System.out.println(id);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-route-table \\
+  --vpc-id ${vpcIdOrPlaceholder(ctx)}`,
+  },
+};
+
+const routeCreate: SnippetTopic = {
+  id: "route-create",
+  group: "EC2",
+  label: "Create route",
+  description: "Add a route — the 0.0.0.0/0 → IGW example is the 'make subnet public' recipe.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+ec2.create_route(
+    RouteTableId="${rtId(ctx)}",
+    DestinationCidrBlock="${routeDest(ctx)}",
+    GatewayId="${routeTarget(ctx).kind === "igw" ? routeTarget(ctx).id : "igw-xxxxxxxx"}",
+)
+print("Route created")
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateRouteCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+await ec2.send(new CreateRouteCommand({
+  RouteTableId: "${rtId(ctx)}",
+  DestinationCidrBlock: "${routeDest(ctx)}",
+  GatewayId: "${routeTarget(ctx).kind === "igw" ? routeTarget(ctx).id : "igw-xxxxxxxx"}",
+}));
+console.log("Route created");
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.CreateRouteRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.createRoute(CreateRouteRequest.builder()
+    .routeTableId("${rtId(ctx)}")
+    .destinationCidrBlock("${routeDest(ctx)}")
+    .gatewayId("${routeTarget(ctx).kind === "igw" ? routeTarget(ctx).id : "igw-xxxxxxxx"}")
+    .build());
+System.out.println("Route created");
+`,
+    cli: (ctx) => {
+    const t = routeTarget(ctx);
+    const targetFlag = t.kind === "igw" ? `--gateway-id ${t.id}` : t.kind === "instance" ? `--instance-id ${t.id}` : `--network-interface-id ${t.id}`;
+    return `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-route \\
+  --route-table-id ${rtId(ctx)} \\
+  --destination-cidr-block ${routeDest(ctx)} \\
+  ${targetFlag}`;
+  },
+  },
+};
+
+const routeTableAssociate: SnippetTopic = {
+  id: "route-table-associate",
+  group: "EC2",
+  label: "Associate subnet",
+  description: "Bind a subnet to a custom route table — it stops falling through to the Main table.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+resp = ec2.associate_route_table(
+    RouteTableId="${rtId(ctx)}",
+    SubnetId="${subnetIdOrPlaceholder(ctx)}",
+)
+print(resp["AssociationId"])
+`,
+    "js-v3": (ctx) => `import { EC2Client, AssociateRouteTableCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const res = await ec2.send(new AssociateRouteTableCommand({
+  RouteTableId: "${rtId(ctx)}",
+  SubnetId: "${subnetIdOrPlaceholder(ctx)}",
+}));
+console.log(res.AssociationId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.AssociateRouteTableRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String assocId = ec2.associateRouteTable(AssociateRouteTableRequest.builder()
+        .routeTableId("${rtId(ctx)}")
+        .subnetId("${subnetIdOrPlaceholder(ctx)}")
+        .build())
+    .associationId();
+System.out.println(assocId);
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 associate-route-table \\
+  --route-table-id ${rtId(ctx)} \\
+  --subnet-id ${subnetIdOrPlaceholder(ctx)}`,
+  },
+};
+
+const igwCreate: SnippetTopic = {
+  id: "igw-create",
+  group: "EC2",
+  label: "Create + attach IGW",
+  description: "Create an internet gateway and attach it to a VPC in one shot.",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+igw = ec2.create_internet_gateway()
+igw_id = igw["InternetGateway"]["InternetGatewayId"]
+ec2.attach_internet_gateway(InternetGatewayId=igw_id, VpcId="${vpcIdOrPlaceholder(ctx)}")
+print(igw_id)
+`,
+    "js-v3": (ctx) => `import { EC2Client, CreateInternetGatewayCommand, AttachInternetGatewayCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+const igw = await ec2.send(new CreateInternetGatewayCommand({}));
+const igwId = igw.InternetGateway?.InternetGatewayId!;
+await ec2.send(new AttachInternetGatewayCommand({
+  InternetGatewayId: igwId,
+  VpcId: "${vpcIdOrPlaceholder(ctx)}",
+}));
+console.log(igwId);
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.*;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+String igwId = ec2.createInternetGateway(CreateInternetGatewayRequest.builder().build())
+    .internetGateway().internetGatewayId();
+ec2.attachInternetGateway(AttachInternetGatewayRequest.builder()
+    .internetGatewayId(igwId)
+    .vpcId("${vpcIdOrPlaceholder(ctx)}")
+    .build());
+System.out.println(igwId);
+`,
+    cli: (ctx) =>
+      `IGW_ID=$(aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 create-internet-gridway \\
+  --query 'InternetGateway.InternetGatewayId' --output text) && \\
+aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 attach-internet-gateway \\
+  --internet-gateway-id $IGW_ID \\
+  --vpc-id ${vpcIdOrPlaceholder(ctx)}`,
+  },
+};
+
+const igwAttach: SnippetTopic = {
+  id: "igw-attach",
+  group: "EC2",
+  label: "Attach IGW",
+  description: "Attach an existing internet gateway to a VPC (standalone).",
+  render: {
+    boto3: (ctx) => `import boto3
+
+ec2 = boto3.client(
+    "ec2",
+    endpoint_url="${ctx.endpoint}",
+    region_name="${ctx.region}",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+
+ec2.attach_internet_gateway(
+    InternetGatewayId="${igwId(ctx)}",
+    VpcId="${vpcIdOrPlaceholder(ctx)}",
+)
+print("Attached")
+`,
+    "js-v3": (ctx) => `import { EC2Client, AttachInternetGatewayCommand } from "@aws-sdk/client-ec2";
+
+const ec2 = new EC2Client({
+  endpoint: "${ctx.endpoint}",
+  region: "${ctx.region}",
+  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+});
+
+await ec2.send(new AttachInternetGatewayCommand({
+  InternetGatewayId: "${igwId(ctx)}",
+  VpcId: "${vpcIdOrPlaceholder(ctx)}",
+}));
+console.log("Attached");
+`,
+    "java-v2": (ctx) => `import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.AttachInternetGatewayRequest;
+
+import java.net.URI;
+
+Ec2Client ec2 = Ec2Client.builder()
+    .endpointOverride(URI.create("${ctx.endpoint}"))
+    .region(Region.of("${ctx.region}"))
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create("test", "test")))
+    .build();
+
+ec2.attachInternetGateway(AttachInternetGatewayRequest.builder()
+    .internetGatewayId("${igwId(ctx)}")
+    .vpcId("${vpcIdOrPlaceholder(ctx)}")
+    .build());
+System.out.println("Attached");
+`,
+    cli: (ctx) =>
+      `aws --endpoint-url ${ctx.endpoint} --region ${ctx.region} ec2 attach-internet-gateway \\
+  --internet-gateway-id ${igwId(ctx)} \\
+  --vpc-id ${vpcIdOrPlaceholder(ctx)}`,
+  },
+};
+
 export const SNIPPET_TOPICS: SnippetTopic[] = [
   s3ListBuckets,
   s3ListObjects,
@@ -1003,6 +1333,11 @@ export const SNIPPET_TOPICS: SnippetTopic[] = [
   subnetCreate,
   sgList,
   sgAuthorizeIngress,
+  routeTableCreate,
+  routeCreate,
+  routeTableAssociate,
+  igwCreate,
+  igwAttach,
 ];
 
 export function getSnippetTopic(id: string): SnippetTopic | undefined {

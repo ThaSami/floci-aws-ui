@@ -200,6 +200,22 @@ export const SERVICES: Service[] = [
     active: true,
   },
   {
+    slug: "route-tables",
+    name: "Route Tables",
+    group: "Networking",
+    description: "Routing tables with destination CIDR and target mapping — stored by Floci, not enforced.",
+    cliExample: "aws --endpoint-url http://localhost:4566 ec2 describe-route-tables",
+    active: true,
+  },
+  {
+    slug: "internet-gateways",
+    name: "Internet Gateways",
+    group: "Networking",
+    description: "VPC internet gateways — API metadata only, no real NAT or egress filtering.",
+    cliExample: "aws --endpoint-url http://localhost:4566 ec2 describe-internet-gateways",
+    active: true,
+  },
+  {
     slug: "apigateway",
     name: "API Gateway",
     group: "Networking",

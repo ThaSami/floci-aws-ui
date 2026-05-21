@@ -27,4 +27,12 @@ rather than prescriptive.
 | SG prefix-list (PL) source support | The Add Rule dialog ships CIDR + SG only. Floci supports `PrefixListId` (managed and custom), real AWS does too. | Third tab on the source-type radio; calls `DescribeManagedPrefixLists` for the dropdown. |
 | "Test connectivity" affordance on SG rules | An ergonomic shortcut for "does this rule let traffic from X reach Y?" Defer until the EC2 surface exists so the picker has meaningful targets. | Action on each rule row → opens a "test from instance / CIDR" dialog. Floci can't enforce anything but can answer "matches what rule?" — useful for human inspection. |
 | VPC peering / TGW visualizer | Once `/vpc` has CRUD, the next step is the relationships: who peers with whom, which TGW routes connect them. Visual hook is the obvious win. | New tab on `/vpc?vpc=…` detail page. SVG node-edge diagram. v0.4+. |
-| Route table editor | Tied to the VPC v0.3 bundle. Floci has `Create/DeleteRoute*` + `Associate*`. Same locked design system, no new patterns required. | `components/vpc/route-table.tsx` + `route-rule-table.tsx`. |
+| Route table editor | Shipped as `/route-tables` — separate page with full CRUD, Add Route dialog, Associate Subnet flow, make-public hint. | `components/route-tables/` — full feature shipped in v0.3. |
+| NAT gateways | Own surface; needs `DescribeNatGateways` + `CreateNatGateway`. v0.4 candidate. | New sidebar entry under Networking. |
+| Egress-only IGW (IPv6) | Minor surface, v0.4. | Same. |
+| VPC peering | Separate sidebar entry; needs `DescribeVpcPeeringConnections`. | Same. |
+| Transit gateways | Heavier surface, v0.5+. | Same. |
+| Network ACLs (NACLs) | Companion to SGs at the subnet level. v0.4. | Same. |
+| Route propagation | BGP-style automatic route advertisement from a VGW or TGW. Defer. | Same. |
+| Subnet-row RT dropdown | Nice-to-have follow-up; lets you change association without leaving the VPC page. Lands once the Associations dialog is stable. | `components/vpc/vpc-detail.tsx` — per-subnet "Route table" cell with click-to-change. |
+| Upstream ask: `ReplaceRouteTableAssociation` | Would simplify the two-step move. File an issue. | [floci-io/floci#TBD](https://github.com/floci-io/floci/issues) |

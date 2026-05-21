@@ -49,13 +49,15 @@ app/
   sqs/page.tsx                list/detail branches on ?queue=; ?action=create | snippet
   vpc/page.tsx                list/detail branches on ?vpc=; ?action=create | snippet
   security-groups/page.tsx    list/detail branches on ?sg=; ?action=create | snippet
+  route-tables/page.tsx        list/detail branches on ?rt=; ?action=create | snippet
+  internet-gateways/page.tsx   list/detail branches on ?igw=; ?action=create | snippet
   services/[slug]/page.tsx    coming-soon catch-all — generateStaticParams over lib/services.ts
   error.tsx                   root error boundary, surfaces mapError() output
 components/
   shell/                      AppShell, Sidebar, TopBar (with themed region picker),
                               Breadcrumb, ConnectionStatus, CommandPalette (real recents),
                               ThemeToggle, ServiceIcon
-  common/                     EmptyState, ComingSoonService, SdkSnippetDialog
+  common/                     EmptyState, ComingSoonService, SdkSnippetDialog, ApiOnlyPill
   dashboard/                  Sparkline
   ui/                         shadcn primitives (don't edit; re-add via shadcn add)
   s3/                         BucketTable, BucketDetail, CreateBucketDialog, DeleteBucketDialog,
@@ -72,6 +74,11 @@ components/
                               CreateSgDialog, DeleteSgDialog, UsedByPanel
                               (rules render with .fci-proto pill + api-only badge —
                               Floci stores rules but does not enforce them)
+  route-tables/               RtTable, RtDetail, RoutesTable, AssociationsTable,
+                              CreateRtDialog, DeleteRtDialog, AddRouteDialog,
+                              AssociateSubnetDialog, MakePublicHint
+  internet-gateways/          IgwTable, IgwDetail, CreateIgwDialog, DeleteIgwDialog,
+                              AttachIgwDialog, DetachIgwConfirm
   endpoint-provider.tsx       endpoint/region context + localStorage persistence +
                               window.__FLOCI_CONFIG__ runtime injection fallback
   query-provider.tsx          TanStack Query client with floci-aware retry defaults
@@ -81,9 +88,10 @@ lib/
   snippets/
     types.ts                  Language / SnippetContext / SnippetTopic shapes
                               (context includes vpcId / sgId / sgName / cidr for EC2 topics)
-    registry.ts               eleven topics × four languages (boto3, JS v3, Java v2, CLI):
+    registry.ts               sixteen topics × four languages (boto3, JS v3, Java v2, CLI):
                               S3 (3), SQS (3), EC2 (vpc-list, vpc-create, subnet-create,
-                              sg-list, sg-authorize-ingress)
+                              sg-list, sg-authorize-ingress, route-table-create,
+                              route-create, route-table-associate, igw-create, igw-attach)
   aws/clients.ts              useS3Client / useSqsClient (proxy-bound) +
                               useS3PresignClient (displayEndpoint-bound for paste-ready URLs)
   aws/ec2.ts                  useEc2Client — proxy-bound EC2 client. Import only from
@@ -125,7 +133,7 @@ lib/
                               retry:false; failure → empty list (no toast — "no
                               data to show" rule per the SG plan).
     use-recents.ts            shared recents store (pub-sub) for the command palette.
-                              ResourceKind = "bucket" | "queue" | "vpc" | "sg".
+                              ResourceKind = "bucket" | "queue" | "vpc" | "sg" | "instance" | "rt" | "igw".
   errors.ts                   mapError() + toastError() — Floci-quirk-aware error mapping
                               (S3/SQS + EC2: InvalidVpcID.NotFound, InvalidGroup.*,
                               InvalidPermission.*, DependencyViolation)
@@ -446,11 +454,8 @@ docker build -t floci-ui:local -f docker/Dockerfile .
 
 ## Next on the networking surface
 
-S3, SQS, VPC, and Security Groups are shipped. The next networking work
-splits into three threads, all of which read the same `useEc2Client()` and
-all of which need to keep the EC2 SDK chunk off the global first-load
-(import only from `app/<route>/` or `components/<route>/`, never from
-shell components).
+S3, SQS, VPC, Security Groups, Route Tables, and Internet Gateways are shipped.
+The remaining networking work:
 
 ### 1. EC2 link-through (when the EC2 branch merges)
 
@@ -458,105 +463,24 @@ A parallel branch is building EC2 instance management. When it lands,
 several already-shipped surfaces gain a working link:
 
 - **SG detail → "Used by N instances"** ([`components/security-groups/used-by-panel.tsx`](./components/security-groups/used-by-panel.tsx)).
-  Today the instance IDs render as mono text; swap the `<span>` for a
-  `<Link href="/ec2?instance=${id}">`. The hook
-  [`use-used-by-instances.ts`](./lib/hooks/use-used-by-instances.ts) already
-  returns the data — no API change needed.
-- **VPC detail subnet rows** ([`components/vpc/vpc-detail.tsx`](./components/vpc/vpc-detail.tsx))
-  could grow a "Instances" column reading from `DescribeInstances` filtered
-  by `subnet-id`. Defer until you know the EC2 page's URL shape.
-- **Recents (`lib/hooks/use-recents.ts`)** needs a fourth `ResourceKind`
-  variant: `"instance"`. The CommandPalette icon mapping in
-  [`components/shell/command-palette.tsx`](./components/shell/command-palette.tsx)
-  picks it up automatically — extend `recentMeta()` with a `Server` icon
-  and "EC2 instance" label.
-- **Add Rule dialog → SG-as-source picker** ([`components/security-groups/add-rule-dialog.tsx`](./components/security-groups/add-rule-dialog.tsx))
-  could show "(used by N instances)" next to each group in the dropdown.
-  Nice-to-have; not urgent.
-- **`scripts/seed-networking.mjs`** does **not** seed instances — the EC2
-  branch owns that surface. When both branches merge, the seed orchestration
-  needs ordering: VPC + subnets + SGs first, then instances reference them.
+  Swap the `<span>` for `<Link href="/ec2?instance=${id}">`.
+- **VPC detail subnet rows** could grow an "Instances" column.
+- **Recents** already supports `"instance"` in `ResourceKind`.
+- **`scripts/seed-networking.mjs`** does not seed instances — the EC2 branch owns that surface.
 
-The EC2 branch already pulls `@aws-sdk/client-ec2`; this branch added it
-in Phase 1 of the VPC + SG feature. Don't double-add.
+### 2. Deferred networking items (see IDEAS.md)
 
-### 2. Internet Gateways (v0.3)
+NAT gateways, egress-only IGWs, VPC peering, transit gateways, NACLs,
+route propagation, and the subnet-row RT dropdown are all deferred —
+pick them up in v0.4+.
 
-Floci API surface: `CreateInternetGateway`, `DescribeInternetGateways`,
-`DeleteInternetGateway`, `AttachInternetGateway`, `DetachInternetGateway`.
-Like VPCs, this is API-only — Floci doesn't egress traffic via a real
-NAT box.
+### 3. Upstream ask: `ReplaceRouteTableAssociation`
 
-**Shape to mirror:**
-- New section inside `vpc-detail.tsx` between Subnets and Tags: "Internet
-  gateways" — table of attached IGWs (state, attachment status). One IGW
-  per VPC is the AWS convention; show a "Create internet gateway" button
-  when the VPC has none.
-- `lib/hooks/use-internet-gateways.ts` — `DescribeInternetGateways` filtered
-  by `attachment.vpc-id`; `useCreateInternetGateway` (creates + attaches in
-  one call); `useDeleteInternetGateway` (detaches first if attached).
-- `components/vpc/create-igw-dialog.tsx` is a single-button confirm — no
-  fields beyond an optional Name tag.
-- New snippet topic `igw-create` (matches the existing pattern).
-- FLOCI_QUIRKS row: "IGWs are API metadata — no actual NAT or egress
-  filtering happens" (sibling of the VPC quirk).
-
-No new design tokens required. Reuse the existing destructive-confirm
-pattern from `delete-vpc-dialog.tsx`.
-
-### 3. Route tables (v0.3, the richer one)
-
-Floci API surface: `CreateRouteTable`, `DescribeRouteTables`,
-`DeleteRouteTable`, `AssociateRouteTable`, `DisassociateRouteTable`,
-`CreateRoute`, `DeleteRoute`, `ReplaceRoute`.
-
-**Shape:**
-- Third section inside `vpc-detail.tsx` (after IGWs): "Route tables".
-  Each VPC has a Main RT (implicit) plus any user-created RTs.
-- `components/vpc/route-table-table.tsx` — list of RTs with: id, main flag,
-  associated subnet count, route count.
-- `components/vpc/route-table-detail.tsx` — full page (or sheet inside VPC
-  detail) showing the routes table + associations table. Echoes the SG
-  detail two-table pattern.
-- **Routes table:** destination CIDR (mono), target (igw-…, nat-…, eni-…,
-  pcx-…, `local`), state. Per-row delete; "Add route" button on the
-  section header.
-- **Associations table:** which subnets are explicitly bound to this RT.
-  Subnets not listed fall through to the VPC's Main RT.
-- `add-route-dialog.tsx` is the centerpiece: destination CIDR (validated),
-  target type radio tabs (Internet gateway / NAT gateway / Network
-  interface / VPC peering / Virtual private gateway / Egress-only IGW),
-  target id dropdown populated by `DescribeInternetGateways` /
-  `DescribeNatGateways` / etc. depending on type. The pattern is the same
-  as the SG `add-rule-dialog.tsx` source-type tabs.
-- Hooks land in `lib/hooks/use-route-tables.ts` and
-  `lib/hooks/use-route-table-detail.ts`.
-- New snippet topics: `route-table-create`, `route-create`.
-- FLOCI_QUIRKS row: "Route tables are API metadata — Docker bridge does
-  not consult them; nothing changes routing based on these entries."
-
-**Subnet ↔ RT association affordance** — likely lives on the subnet row
-inside `vpc-detail.tsx`: a "Route table" cell showing the bound RT id
-(or "Main") with a click-to-change dropdown. Wire after the RT detail
-page exists so the dropdown has somewhere to go.
+Floci doesn't support it. File an issue at
+[floci-io/floci#TBD](https://github.com/floci-io/floci/issues).
 
 ### Bundle weight watch
 
-Each of these adds more EC2 SDK commands but no new packages. The current
-EC2 chunk on `/vpc` is ~36 KB gz; expect IGW + RT to push that to ~50–60 KB
-gz at most. If it crosses ~80 KB gz, consider splitting the EC2 surface
-into per-route hooks (e.g. `app/route-tables/page.tsx`) so each
-sub-feature carries its own slice. The bundle-isolation check from
-Phase 1 of VPC + SG still holds — keep imports off the shell components.
-
-### Order of operations (recommended)
-
-1. **IGW first** — small surface, gives Route tables a target to point at.
-2. **Route tables** — the meatier one. Lands inside `vpc-detail.tsx` first;
-   if it grows beyond two tables, promote to its own route.
-3. **EC2 link-through edits** — only after the EC2 branch merges. Each one
-   is a one-file change.
-
-The deferred "Subnet write ops" row from `IDEAS.md` has already shipped
-(see `components/vpc/create-subnet-dialog.tsx`); the remaining v0.3
-networking items are IGWs and route tables.
+The EC2 chunk across `/vpc` + `/route-tables` + `/internet-gateways` is
+estimated at ~70–80 KB gz combined. The bundle-isolation check still
+holds — keep EC2 imports off the shell components.

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
+  Cable,
   HardDrive,
   MessageSquare,
   Moon,
@@ -16,6 +17,7 @@ import {
   Sun,
   Terminal,
   Trash2,
+  Waypoints,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -49,6 +51,8 @@ function hrefFor(r: RecentResource): string {
   }
   if (r.kind === "vpc") return `/vpc?vpc=${encodeURIComponent(r.name)}`;
   if (r.kind === "sg") return `/security-groups?sg=${encodeURIComponent(r.name)}`;
+  if (r.kind === "rt") return `/route-tables?rt=${encodeURIComponent(r.name)}`;
+  if (r.kind === "igw") return `/internet-gateways?igw=${encodeURIComponent(r.name)}`;
   return `/sqs?queue=${encodeURIComponent(r.name)}`;
 }
 
@@ -57,6 +61,8 @@ function recentMeta(r: RecentResource): { Icon: typeof HardDrive; label: string 
   if (r.kind === "queue") return { Icon: MessageSquare, label: "SQS queue" };
   if (r.kind === "vpc") return { Icon: Network, label: "VPC" };
   if (r.kind === "instance") return { Icon: Server, label: "EC2 instance" };
+  if (r.kind === "rt") return { Icon: Waypoints, label: "Route table" };
+  if (r.kind === "igw") return { Icon: Cable, label: "Internet gateway" };
   return { Icon: Shield, label: "Security group" };
 }
 
@@ -234,7 +240,11 @@ export function CommandPalette({
                           ? "/vpc"
                           : s.slug === "security-groups"
                             ? "/security-groups"
-                            : `/services/${s.slug}`,
+                            : s.slug === "route-tables"
+                              ? "/route-tables"
+                              : s.slug === "internet-gateways"
+                                ? "/internet-gateways"
+                                : `/services/${s.slug}`,
                 )
               }
             >

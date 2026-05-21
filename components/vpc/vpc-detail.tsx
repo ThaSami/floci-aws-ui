@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Cable,
   ChevronLeft,
   Info,
   Network,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   Terminal,
   Trash2,
+  Waypoints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +24,8 @@ import {
 } from "@/components/ui/tooltip";
 import { useVpcDetail } from "@/lib/hooks/use-vpc-detail";
 import { useVpcs } from "@/lib/hooks/use-vpcs";
+import { useInternetGateways } from "@/lib/hooks/use-internet-gateways";
+import { useRouteTables } from "@/lib/hooks/use-route-tables";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { DeleteVpcDialog } from "@/components/vpc/delete-vpc-dialog";
 import { CreateSubnetDialog } from "@/components/vpc/create-subnet-dialog";
@@ -47,6 +51,9 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
   useEffect(() => {
     if (data) pushRecent("vpc", data.id, data.name);
   }, [data]);
+
+  const { data: igwData } = useInternetGateways(vpcId);
+  const { data: rtData } = useRouteTables(vpcId);
 
   const row = allVpcs?.find((v) => v.id === vpcId);
 
@@ -132,6 +139,7 @@ export function VpcDetail({ vpcId }: { vpcId: string }) {
               })
             }
           />
+          <VpcCrossRefs igws={igwData} routeTables={rtData} />
           <TagsSection tags={data.tags} />
           <FlociInternalsStrip />
         </div>
@@ -442,5 +450,141 @@ function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => void })
         Try again
       </Button>
     </div>
+  );
+}
+
+function VpcCrossRefs({
+  igws,
+  routeTables,
+}: {
+  igws?: import("@/lib/hooks/use-internet-gateways").IgwRow[];
+  routeTables?: import("@/lib/hooks/use-route-tables").RtRow[];
+}) {
+  const igwList = igws ?? [];
+  const rtList = routeTables ?? [];
+  return (
+    <>
+      {/* Internet gateway cross-ref */}
+      <section>
+        <SectionHeader title="Internet Gateway" />
+        <div className="overflow-hidden rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
+          {igwList.length === 0 ? (
+            <div className="flex items-center justify-center py-6 text-[13px] text-[color:var(--text-muted)]">
+              No IGW attached —{" "}
+              <Link
+                href="/internet-gateways?action=create"
+                className="ml-1 text-[color:var(--accent-text)] hover:underline"
+              >
+                create one
+              </Link>
+            </div>
+          ) : (
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    ID
+                  </th>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    Name
+                  </th>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    State
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {igwList.map((igw) => (
+                  <tr
+                    key={igw.id}
+                    className="border-b border-[color:var(--border-soft)] last:border-b-0 hover:bg-[color:var(--surface-2)]"
+                    style={{ height: "var(--row-h)" }}
+                  >
+                    <td className="px-[var(--row-pad-x)]">
+                      <Link
+                        href={`/internet-gateways?igw=${encodeURIComponent(igw.id)}`}
+                        className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[color:var(--accent-text)] hover:underline"
+                      >
+                        <Cable className="size-3.5" />
+                        {igw.id}
+                      </Link>
+                    </td>
+                    <td className="px-[var(--row-pad-x)] text-[color:var(--text-1)]">
+                      {igw.name ?? "\u2014"}
+                    </td>
+                    <td className="px-[var(--row-pad-x)] text-[color:var(--text-muted)]">
+                      {igw.state}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+      {/* Route tables cross-ref */}
+      <section>
+        <SectionHeader title="Route Tables" count={rtList.length} />
+        <div className="overflow-hidden rounded-[12px] border border-[color:var(--border-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-1)]">
+          {rtList.length === 0 ? (
+            <div className="flex items-center justify-center py-6 text-[13px] text-[color:var(--text-muted)]">
+              No route tables (provision the default VPC first)
+            </div>
+          ) : (
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    ID
+                  </th>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    Type
+                  </th>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    Routes
+                  </th>
+                  <th className="border-b border-[color:var(--border-soft)] bg-[color:var(--surface-2)] px-[var(--row-pad-x)] py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--text-muted)]">
+                    Associations
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rtList.map((rt) => (
+                  <tr
+                    key={rt.id}
+                    className="border-b border-[color:var(--border-soft)] last:border-b-0 hover:bg-[color:var(--surface-2)]"
+                    style={{ height: "var(--row-h)" }}
+                  >
+                    <td className="px-[var(--row-pad-x)]">
+                      <Link
+                        href={`/route-tables?rt=${encodeURIComponent(rt.id)}`}
+                        className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[color:var(--accent-text)] hover:underline"
+                      >
+                        <Waypoints className="size-3.5" />
+                        {rt.id}
+                      </Link>
+                      {rt.isMain && (
+                        <span className="ml-1.5 inline-flex items-center rounded-[4px] border border-[color:var(--accent-soft-border)] bg-[color:var(--accent-soft)] px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[color:var(--accent-text)]">
+                          Main
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-[var(--row-pad-x)] text-[color:var(--text-muted)]">
+                      {rt.isMain ? "Main" : "Custom"}
+                    </td>
+                    <td className="px-[var(--row-pad-x)] text-[color:var(--text-muted)] tabular-nums">
+                      {rt.routeCount}
+                    </td>
+                    <td className="px-[var(--row-pad-x)] text-[color:var(--text-muted)] tabular-nums">
+                      {rt.associationCount}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

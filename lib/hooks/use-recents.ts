@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 const STORAGE_KEY = "floci:recents:v1";
 const MAX_RECENTS = 10;
 
-export type ResourceKind = "bucket" | "queue" | "vpc" | "sg" | "instance";
+export type ResourceKind = "bucket" | "queue" | "vpc" | "sg" | "instance" | "rt" | "igw";
 
 export interface RecentResource {
   kind: ResourceKind;

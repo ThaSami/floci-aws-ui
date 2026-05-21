@@ -221,3 +221,49 @@ performs CIDR-within-CIDR + overlap validation client-side
 AWS's /16…/28 prefix range. The VPC detail's "Floci internals" strip
 already calls out that subnets are metadata-only — the create dialog
 inherits that framing without repeating it.
+
+## Route table routes are stored, not enforced
+
+**What real AWS does:** Route tables control packet forwarding. A
+`0.0.0.0/0` → IGW route makes a subnet "public"; without it, the subnet
+is "private."
+
+**What Floci does:** Floci stores `CreateRoute` entries faithfully and
+returns them via `DescribeRouteTables`, but Docker bridge networking
+ignores them. All subnets are equally reachable regardless of routes.
+
+**How Floci UI handles it:** Every explicit route in
+[`components/route-tables/routes-table.tsx`](./components/route-tables/routes-table.tsx)
+renders with an `api-only` pill. When a `0.0.0.0/0` → IGW route exists,
+a peach-accented "make subnet public" hint surfaces on the routes
+section (dismissable). The RT detail's Floci internals strip spells out
+that routes are stored, not enforced.
+
+## Internet gateways are API metadata only
+
+**What real AWS does:** An attached IGW + routed table controls internet
+egress. Detaching drops the path.
+
+**What Floci does:** No actual NAT or egress filtering happens. Attaching
+/ detaching an IGW is pure bookkeeping.
+
+**How Floci UI handles it:** The IGW detail page
+([`components/internet-gateways/igw-detail.tsx`](./components/internet-gateways/igw-detail.tsx))
+shows a warn-soft strip: "Floci stores IGW attachments in the EC2 API but
+does not enforce them — no real NAT or egress filtering happens." The
+`api-only` pill is shared from `components/common/api-only-pill.tsx`.
+
+## `ReplaceRouteTableAssociation` is missing
+
+**What real AWS does:** `ReplaceRouteTableAssociation` atomically swaps a
+subnet's route table in one call.
+
+**What Floci does:** The documented API does not include
+`ReplaceRouteTableAssociation`. The UI handles "move subnet between RTs"
+as a two-step disassociate-then-associate flow.
+
+**How Floci UI handles it:** The Associate Subnet dialog
+([`components/route-tables/associate-subnet-dialog.tsx`](./components/route-tables/associate-subnet-dialog.tsx))
+catches `Resource.AlreadyAssociated` and chains a disassociate +
+re-associate. A FLOCI_QUIRKS row documents the missing endpoint. Upstream
+issue: [floci-io/floci#TBD](https://github.com/floci-io/floci/issues).

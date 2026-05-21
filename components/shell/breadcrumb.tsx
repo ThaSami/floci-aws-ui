@@ -70,6 +70,26 @@ function deriveCrumbs(pathname: string, params: URLSearchParams): Crumb[] {
     out.push({ label: sgId });
     return out;
   }
+  if (pathname.startsWith("/route-tables")) {
+    const rtId = params.get("rt") ?? "";
+    if (!rtId) {
+      out.push({ label: "Route Tables" });
+      return out;
+    }
+    out.push({ label: "Route Tables", href: "/route-tables" });
+    out.push({ label: rtId });
+    return out;
+  }
+  if (pathname.startsWith("/internet-gateways")) {
+    const igwId = params.get("igw") ?? "";
+    if (!igwId) {
+      out.push({ label: "Internet Gateways" });
+      return out;
+    }
+    out.push({ label: "Internet Gateways", href: "/internet-gateways" });
+    out.push({ label: igwId });
+    return out;
+  }
   if (pathname.startsWith("/services/")) {
     const slug = pathname.split("/")[2];
     const svc = slug ? getService(slug) : undefined;

@@ -24,6 +24,8 @@ function hrefForService(s: Service) {
   if (s.slug === "ec2") return "/ec2";
   if (s.slug === "vpc") return "/vpc";
   if (s.slug === "security-groups") return "/security-groups";
+  if (s.slug === "route-tables") return "/route-tables";
+  if (s.slug === "internet-gateways") return "/internet-gateways";
   return `/services/${s.slug}`;
 }
 
