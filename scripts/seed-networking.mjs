@@ -1,26 +1,40 @@
 #!/usr/bin/env node
 /**
- * Seeds VPCs + security groups + a handful of representative rules so the
- * Networking surface has something tasteful to render in dev / demo.
- *
- * Idempotent — VPCs are matched by Name tag, SGs by (GroupName, VpcId), rules
- * by best-effort comparison of permission shape. Re-running is safe.
+ * Seeds VPCs + subnets + security groups + IGWs + route tables so the
+ * Networking surface has a tasteful, end-to-end "make a subnet public"
+ * demo to render in dev. Idempotent — all resources are matched by Name
+ * tag (or by membership in the parent VPC) so re-running is safe.
  *
  *   npm run seed:networking            # uses http://localhost:4566
  *   FLOCI_ENDPOINT=… node scripts/seed-networking.mjs
  *
- * Does NOT seed EC2 instances — that's the EC2 branch's surface. The
- * security-group "Used by" panel will render the empty state until those
- * routes ship.
+ * The "demo-app" VPC ends up with the full public-subnet recipe wired:
+ *   demo-app VPC (10.20.0.0/16)
+ *     ├─ demo-app-public subnet (10.20.1.0/24, us-east-1a)
+ *     ├─ demo-app-igw  ← attached
+ *     └─ demo-app-rt   ← associated to demo-app-public
+ *          └─ 0.0.0.0/0 → demo-app-igw
+ *
+ * Does NOT seed EC2 instances — that's the EC2 branch's surface
+ * (scripts/seed-ec2.mjs).
  */
 
 import {
+  AssociateRouteTableCommand,
+  AttachInternetGatewayCommand,
   AuthorizeSecurityGroupIngressCommand,
   CreateDefaultVpcCommand,
+  CreateInternetGatewayCommand,
+  CreateRouteCommand,
+  CreateRouteTableCommand,
   CreateSecurityGroupCommand,
+  CreateSubnetCommand,
   CreateTagsCommand,
   CreateVpcCommand,
+  DescribeInternetGatewaysCommand,
+  DescribeRouteTablesCommand,
   DescribeSecurityGroupsCommand,
+  DescribeSubnetsCommand,
   DescribeVpcsCommand,
   EC2Client,
 } from "@aws-sdk/client-ec2";
@@ -187,6 +201,131 @@ async function ensureRule(sgId, sgName, sgIndex, rule) {
   }
 }
 
+// --- Networking: subnets + IGWs + route tables --------------------------------
+// All idempotent. Match by Name tag inside the parent VPC where applicable.
+
+async function ensureSubnet({ vpcId, cidr, az, name }) {
+  const existing = await ec2.send(new DescribeSubnetsCommand({
+    Filters: [
+      { Name: "vpc-id", Values: [vpcId] },
+      { Name: "tag:Name", Values: [name] },
+    ],
+  }));
+  if (existing.Subnets?.[0]?.SubnetId) {
+    const s = existing.Subnets[0];
+    console.log(`${C.skip}- subnet ${name} ${s.SubnetId} (${s.CidrBlock}) exists${C.reset}`);
+    return s.SubnetId;
+  }
+  const res = await ec2.send(new CreateSubnetCommand({
+    VpcId: vpcId,
+    CidrBlock: cidr,
+    AvailabilityZone: az,
+  }));
+  const id = res.Subnet?.SubnetId ?? "";
+  if (id) {
+    await ec2.send(new CreateTagsCommand({
+      Resources: [id],
+      Tags: [{ Key: "Name", Value: name }],
+    }));
+  }
+  console.log(`${C.ok}+ subnet ${name} ${id} (${cidr}, ${az})${C.reset}`);
+  return id;
+}
+
+async function ensureIgwAttachedTo({ vpcId, name }) {
+  // First: is there already an IGW attached to this VPC?
+  const attached = await ec2.send(new DescribeInternetGatewaysCommand({
+    Filters: [{ Name: "attachment.vpc-id", Values: [vpcId] }],
+  }));
+  if (attached.InternetGateways?.[0]?.InternetGatewayId) {
+    const g = attached.InternetGateways[0];
+    console.log(`${C.skip}- IGW ${name} ${g.InternetGatewayId} already attached to ${vpcId}${C.reset}`);
+    return g.InternetGatewayId;
+  }
+  // Second: an IGW with this Name tag may exist but be detached.
+  const byTag = await ec2.send(new DescribeInternetGatewaysCommand({
+    Filters: [{ Name: "tag:Name", Values: [name] }],
+  }));
+  let id = byTag.InternetGateways?.[0]?.InternetGatewayId;
+  if (!id) {
+    const res = await ec2.send(new CreateInternetGatewayCommand({}));
+    id = res.InternetGateway?.InternetGatewayId ?? "";
+    if (id) {
+      await ec2.send(new CreateTagsCommand({
+        Resources: [id],
+        Tags: [{ Key: "Name", Value: name }],
+      }));
+    }
+    console.log(`${C.ok}+ IGW ${name} ${id}${C.reset}`);
+  } else {
+    console.log(`${C.skip}- IGW ${name} ${id} exists, attaching${C.reset}`);
+  }
+  await ec2.send(new AttachInternetGatewayCommand({
+    InternetGatewayId: id,
+    VpcId: vpcId,
+  }));
+  console.log(`${C.ok}  + attached ${id} to ${vpcId}${C.reset}`);
+  return id;
+}
+
+async function ensureRouteTable({ vpcId, name }) {
+  // Match by Name tag inside the parent VPC (so we don't grab the Main RT).
+  const existing = await ec2.send(new DescribeRouteTablesCommand({
+    Filters: [
+      { Name: "vpc-id", Values: [vpcId] },
+      { Name: "tag:Name", Values: [name] },
+    ],
+  }));
+  if (existing.RouteTables?.[0]?.RouteTableId) {
+    const rt = existing.RouteTables[0];
+    console.log(`${C.skip}- RT ${name} ${rt.RouteTableId} in ${vpcId} exists${C.reset}`);
+    return { id: rt.RouteTableId, routes: rt.Routes ?? [], associations: rt.Associations ?? [] };
+  }
+  const res = await ec2.send(new CreateRouteTableCommand({ VpcId: vpcId }));
+  const id = res.RouteTable?.RouteTableId ?? "";
+  if (id) {
+    await ec2.send(new CreateTagsCommand({
+      Resources: [id],
+      Tags: [{ Key: "Name", Value: name }],
+    }));
+  }
+  console.log(`${C.ok}+ RT ${name} ${id} in ${vpcId}${C.reset}`);
+  return { id, routes: [], associations: [] };
+}
+
+async function ensureRoute({ rtId, rtName, destCidr, gatewayId, existingRoutes }) {
+  if (existingRoutes.some((r) => r.DestinationCidrBlock === destCidr)) {
+    console.log(`${C.skip}  · RT ${rtName} route ${destCidr} exists${C.reset}`);
+    return;
+  }
+  try {
+    await ec2.send(new CreateRouteCommand({
+      RouteTableId: rtId,
+      DestinationCidrBlock: destCidr,
+      GatewayId: gatewayId,
+    }));
+    console.log(`${C.ok}  + RT ${rtName} route ${destCidr} → ${gatewayId}${C.reset}`);
+  } catch (err) {
+    console.log(`${C.err}  x RT ${rtName} route ${destCidr}: ${err.message}${C.reset}`);
+  }
+}
+
+async function ensureAssociation({ rtId, rtName, subnetId, existingAssociations }) {
+  if (existingAssociations.some((a) => a.SubnetId === subnetId)) {
+    console.log(`${C.skip}  · RT ${rtName} already associated to subnet ${subnetId}${C.reset}`);
+    return;
+  }
+  try {
+    await ec2.send(new AssociateRouteTableCommand({
+      RouteTableId: rtId,
+      SubnetId: subnetId,
+    }));
+    console.log(`${C.ok}  + RT ${rtName} associated to subnet ${subnetId}${C.reset}`);
+  } catch (err) {
+    console.log(`${C.err}  x RT ${rtName} associate: ${err.message}${C.reset}`);
+  }
+}
+
 async function main() {
   // VPCs
   const vpcIdByKey = new Map();
@@ -221,6 +360,46 @@ async function main() {
       }
     } catch (err) {
       console.log(`${C.err}x SG ${seed.name}: ${err.message}${C.reset}`);
+    }
+  }
+
+  // "Make a subnet public" recipe inside the demo-app VPC.
+  const demoVpcId = vpcIdByKey.get("demo-app");
+  if (demoVpcId) {
+    try {
+      const subnetId = await ensureSubnet({
+        vpcId: demoVpcId,
+        cidr: "10.20.1.0/24",
+        az: "us-east-1a",
+        name: "demo-app-public",
+      });
+      const igwId = await ensureIgwAttachedTo({
+        vpcId: demoVpcId,
+        name: "demo-app-igw",
+      });
+      const { id: rtId, routes, associations } = await ensureRouteTable({
+        vpcId: demoVpcId,
+        name: "demo-app-rt",
+      });
+      if (rtId && igwId) {
+        await ensureRoute({
+          rtId,
+          rtName: "demo-app-rt",
+          destCidr: "0.0.0.0/0",
+          gatewayId: igwId,
+          existingRoutes: routes,
+        });
+      }
+      if (rtId && subnetId) {
+        await ensureAssociation({
+          rtId,
+          rtName: "demo-app-rt",
+          subnetId,
+          existingAssociations: associations,
+        });
+      }
+    } catch (err) {
+      console.log(`${C.err}x networking recipe failed: ${err.message}${C.reset}`);
     }
   }
 }

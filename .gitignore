@@ -47,3 +47,7 @@ next-env.d.ts
 
 # lockfile — project uses npm (package-lock.json); yarn.lock was committed by mistake
 yarn.lock
+
+# Planning artefacts — plans live in ~/.claude/plans/, not in the repo
+current_task.md
+docs/*_plan.md
