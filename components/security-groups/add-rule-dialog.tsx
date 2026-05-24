@@ -163,7 +163,7 @@ export function AddRuleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[540px]">
+      <DialogContent className="max-w-[540px]">
         <DialogHeader>
           <DialogTitle>
             Add {direction === "inbound" ? "inbound" : "outbound"} rule

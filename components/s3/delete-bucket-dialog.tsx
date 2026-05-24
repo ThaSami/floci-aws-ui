@@ -57,7 +57,7 @@ export function DeleteBucketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={`${open}-${bucket}`} className="max-w-[460px]">
+      <DialogContent className="max-w-[460px]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_oklab,var(--err)_25%,var(--border))] bg-[color:var(--err-soft)] text-[color:var(--err)]">

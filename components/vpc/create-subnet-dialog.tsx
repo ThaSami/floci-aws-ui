@@ -58,9 +58,10 @@ export function CreateSubnetDialog({
     return `${m[1]}.${m[2]}.${Math.max(1, existingSubnetCidrs.length + 1)}.0/24`;
   }, [parentCidr, existingSubnetCidrs.length]);
 
-  // Lazy initializers — `key={String(open)}` on DialogContent below forces a
-  // remount on each open, so these re-evaluate with the current `suggested`
-  // and `azs` snapshot each time the user pops the dialog.
+  // Lazy initializers — these run once at first mount with the values
+  // available at that moment. On subsequent opens the dialog retains whatever
+  // the user (or first-mount) left, which is acceptable; we only need a
+  // sensible *initial* value (the `suggested` CIDR + first AZ).
   const [cidr, setCidr] = useState(() => suggested);
   const [az, setAz] = useState(() => azs?.[0] ?? "");
   const [name, setName] = useState("");
@@ -105,7 +106,7 @@ export function CreateSubnetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[480px]">
+      <DialogContent className="max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Create subnet</DialogTitle>
           <DialogDescription>
