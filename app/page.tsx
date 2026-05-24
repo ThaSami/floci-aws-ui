@@ -18,6 +18,7 @@ import { Sparkline } from "@/components/dashboard/sparkline";
 import { useEndpoint } from "@/components/endpoint-provider";
 import { useConnectionStatus } from "@/lib/hooks/use-connection-status";
 import { useInstanceCount } from "@/lib/hooks/use-instance-count";
+import { ACTIVE_SERVICES } from "@/lib/services";
 import { toast } from "sonner";
 
 const ACTIVITY_FEED: Array<{ method: string; path: string; ms: number }> = [
@@ -64,8 +65,9 @@ export default function HomePage() {
           </h1>
           <p className="mt-1 max-w-[60ch] text-[13.5px] text-[color:var(--text-muted)]">
             Your local AWS, running on{" "}
-            <span className="font-mono text-[color:var(--text-1)]">{displayEndpoint}</span>.
-            Three services active, more on the way.
+            <span className="font-mono text-[color:var(--text-1)]">{displayEndpoint}</span>.{" "}
+            <span className="tabular-nums">{ACTIVE_SERVICES.length}</span> services active,
+            more on the way.
           </p>
         </div>
         <div className="flex items-center gap-2">
