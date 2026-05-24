@@ -11,9 +11,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Design-handoff bundle is reference-only — intentionally references
-    // undefined symbols and uses pre-Next-16 idioms. Not linted.
-    "design_handoff_floci_ui/**",
   ]),
   {
     // New strict rules introduced with the React 19 / Next.js 16 react-hooks

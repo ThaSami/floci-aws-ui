@@ -16,10 +16,9 @@ coverage
 .DS_Store
 Thumbs.db
 
-# Tests + design-handoff aren't needed for the production bundle.
+# Tests aren't needed for the production bundle.
 tests
 vitest.config.ts
-design_handoff_floci_ui
 
 # Local scratch
 *.log

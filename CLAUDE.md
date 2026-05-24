@@ -147,7 +147,6 @@ docker/                       Dockerfile + nginx.conf.template + entrypoint.sh
 docker-compose.yml            Floci + Floci UI stack
 .dockerignore                 trims tests / design-handoff / .next / node_modules
 vitest.config.ts              happy-dom env, @/ alias, coverage via v8
-design_handoff_floci_ui/      locked design reference — read its README.md first
 scripts/                      seed-buckets.mjs / seed-objects.mjs / seed-queues.mjs /
                               seed-networking.mjs + smoke-multipart-s3.mjs
                               (seed.sh wraps them, probes /_localstack/health first;
@@ -181,8 +180,8 @@ IDEAS.md                      out-of-scope ideas table
 
 ## Design system
 
-Locked source of truth: `design_handoff_floci_ui/README.md`. The implementation
-lives in two places:
+The locked tokens + brand shapes live in `app/globals.css`. Implementation
+splits into two places:
 
 - **`app/globals.css`** holds every design token as CSS custom properties
   under `:root` (light, default) and `.dark` (dark, applied by `next-themes`

@@ -140,7 +140,7 @@ PRs welcome. Conventional commits (`feat(s3): …`), small, focused. The repo ha
 - New dependencies get flagged in the PR — that includes sub-packages of locked SDKs.
 - Design deviations get flagged with file paths + screenshots + one-sentence "why".
 
-See [`design_handoff_floci_ui/README.md`](./design_handoff_floci_ui/README.md) for the locked design system.
+The locked design system lives in [`app/globals.css`](./app/globals.css) (tokens + `.fci-*` brand classes) and the locked-stack notes in [`CLAUDE.md`](./CLAUDE.md).
 
 ## License
 
