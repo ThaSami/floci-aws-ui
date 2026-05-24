@@ -4,7 +4,25 @@ A beautiful, fast browser client for [Floci](https://github.com/floci-io/floci) 
 
 Drop it next to Floci in `docker compose up` and your local S3 buckets, SQS queues, and EC2 instances appear in your browser at `http://localhost:8080`. No cloud account, no quota, no cost.
 
-> **Status:** Early MVP. S3, SQS, VPC, Security Groups, and EC2 are fully wired; every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
+> **Status:** [v0.1.0](https://github.com/ThaSami/floci-aws-ui/releases/tag/v0.1.0) shipped. S3, SQS, VPC, Security Groups, EC2, Route Tables, and Internet Gateways are fully wired — every other AWS service has a placeholder page with the canonical CLI and a vote button. See the [roadmap](#roadmap).
+
+<p align="center">
+  <img src="screenshots/dashboard-light.png" alt="Floci UI dashboard — light theme" width="445" />
+  <img src="screenshots/dashboard-dark.png" alt="Floci UI dashboard — dark theme" width="445" />
+</p>
+
+---
+
+## Screenshots
+
+| | | |
+|---|---|---|
+| ![S3 — buckets](screenshots/s3-buckets.png) | ![S3 — objects](screenshots/s3-objects.png) | ![SQS — queues](screenshots/sqs-queues.png) |
+| **S3 — buckets across regions** | **S3 — object browser** | **SQS — queues + DLQ pairing** |
+| ![SQS — queue detail](screenshots/sqs-queue-detail.png) | ![VPC — detail](screenshots/vpc-detail.png) | ![SG — rule editor](screenshots/sg-rule-editor.png) |
+| **SQS — send / peek / receive on one screen** | **VPC — subnets + IGW + RT cross-references** | **Security Groups — inbound/outbound + `api-only` pills** |
+| ![Route Tables — make a subnet public](screenshots/route-table-detail.png) | ![EC2 — Docker-backed instances](screenshots/ec2-instances.png) | ![SDK snippet — paste-ready code](screenshots/sdk-snippet-light.png) |
+| **Route Tables — `0.0.0.0/0 → IGW`, public-subnet recipe** | **EC2 — instances + IMDS + UserData** | **SDK snippet — boto3 / JS v3 / Java v2 / CLI** |
 
 ---
 
