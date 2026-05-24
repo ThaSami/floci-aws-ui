@@ -68,7 +68,7 @@ export function SdkSnippetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[780px]">
+      <DialogContent className="max-w-[780px]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:var(--border-soft)] bg-[color:var(--surface-2)] text-[color:var(--accent)]">

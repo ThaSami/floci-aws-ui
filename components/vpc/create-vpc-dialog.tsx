@@ -58,7 +58,7 @@ export function CreateVpcDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[460px]">
+      <DialogContent className="max-w-[460px]">
         <DialogHeader>
           <DialogTitle>Create VPC</DialogTitle>
           <DialogDescription>

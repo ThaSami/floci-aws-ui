@@ -64,7 +64,7 @@ export function CreateSgDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[480px]">
+      <DialogContent className="max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Create security group</DialogTitle>
           <DialogDescription>

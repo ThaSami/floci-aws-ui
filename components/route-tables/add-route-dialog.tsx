@@ -98,7 +98,7 @@ export function AddRouteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[520px]">
+      <DialogContent className="max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Add Route</DialogTitle>
           <DialogDescription>

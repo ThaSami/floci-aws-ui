@@ -89,7 +89,7 @@ export function PresignedUrlDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent key={String(open)} className="max-w-[680px]">
+      <DialogContent className="max-w-[680px]">
         <DialogHeader>
           <DialogTitle>Generate presigned URL</DialogTitle>
           <DialogDescription>
